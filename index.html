@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>さんすう</title>
+<meta name="application-name" content="さんすう">
+<meta name="apple-mobile-web-app-title" content="さんすう">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#eef4fb">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #eef4fb;
+    --grid: #d5e3f3;
+    --card: #ffffff;
+    --ink: #1c2947;
+    --sub: #51607f;
+    --line: #b9c8de;
+    --main: #1d56b8;      /* A の いろ。B は body[data-user="B"] で かわる */
+    --maru: #d8392b;      /* 赤ペンの まる */
+    --mark: #ffd95a;      /* けいこうペン */
+  }
+  body[data-user="B"] { --main: #0b7068; }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+    font-size: 18px;
+    line-height: 1.9;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app {
+    max-width: 720px;
+    min-height: 100vh; min-height: 100dvh;
+    margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  h1, h2, p { margin: 0; }
+  rt { font-size: .5em; font-weight: 500; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+
+  /* ボタン */
+  button {
+    font: inherit; font-weight: 700; color: var(--ink);
+    min-height: 56px; padding: 6px 20px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+    touch-action: manipulation; cursor: pointer;
+  }
+  button:focus-visible, svg:focus-visible, .result-text:focus-visible { outline: 4px solid var(--mark); outline-offset: 2px; }
+  .numline:focus:not(:focus-visible) { outline: none; }
+  button:active { transform: translateY(2px); }
+  button.primary { background: var(--main); border-color: var(--main); color: #fff; min-height: 68px; font-size: 1.25em; }
+  button.primary:disabled { background: #dbe3ee; border-color: #dbe3ee; color: #66738c; transform: none; cursor: default; }
+
+  /* 分数の かたち */
+  .frac {
+    display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
+    line-height: 1.15; font-weight: 700; margin: 0 .15em; font-variant-numeric: tabular-nums;
+  }
+  .frac > span:first-child { border-bottom: .09em solid currentColor; padding: 0 .22em .04em; }
+  .frac > span:last-child { padding: .04em .22em 0; }
+
+  /* えらぶ画面 */
+  .choose { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; text-align: center; }
+  .choose h1 { font-size: 2.4em; line-height: 1.3; letter-spacing: .08em; }
+  .choose .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .choose .pair button { min-height: 180px; font-size: 5em; line-height: 1; color: #fff; border: 0; border-radius: 22px; }
+  .choose .pair button[data-pick="A"] { background: #1d56b8; }
+  .choose .pair button[data-pick="B"] { background: #0b7068; }
+
+  /* ホーム */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .top h1 { font-size: 1.6em; line-height: 1.4; letter-spacing: .06em; }
+  .who { display: inline-flex; align-items: center; gap: 10px; padding: 4px 16px 4px 6px; }
+  .who b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--main); color: #fff; font-size: 1.2em; line-height: 1; }
+  .days { display: flex; align-items: center; justify-content: space-between; gap: 0 12px; flex-wrap: wrap; }
+  .days strong { font-size: 1.3em; line-height: 1.6; }
+  .days small { flex-basis: 100%; font-size: .85em; color: var(--sub); text-align: right; }
+  .days strong .num { font-size: 1.9em; color: var(--main); margin-right: .1em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .unit { display: flex; flex-direction: column; gap: 10px; }
+  .unit h2 { font-size: 1.25em; line-height: 1.8; }
+  .stage { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; min-height: 84px; padding: 10px 14px; }
+  .stage .no { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--main); color: #fff; font-size: 1.5em; line-height: 1; }
+  .stage .txt { display: block; line-height: 1.7; }
+  .stage .txt small { display: block; font-size: .8em; font-weight: 500; color: var(--sub); }
+  .stage.open { border-color: var(--main); }
+  .stage:disabled { background: #f3f6fb; border-style: dashed; color: var(--sub); cursor: default; transform: none; }
+  .stage:disabled .no { background: #dbe3ee; color: #51607f; }
+  .foot { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .foot p { min-height: 1.9em; color: var(--sub); text-align: center; }
+  .result-text { width: 100%; min-height: 120px; font: 16px/1.5 monospace; -webkit-user-select: text; user-select: text; border: 2px solid var(--line); border-radius: 12px; padding: 10px; }
+  .notice { border-color: var(--ink); }
+
+  /* もんだい */
+  .dots { display: flex; gap: 8px; }
+  .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--main); background: var(--card); }
+  .dots i.done { background: var(--main); }
+  .dots i.now { background: var(--mark); }
+  .play { padding: 8px 6px 4px; }
+  .ask { text-align: center; font-size: 1.15em; font-weight: 700; padding: 0 8px; line-height: 1.7; }
+  .maru-here { position: relative; }
+  .ask .big { display: inline-flex; font-size: 2.3em; line-height: 1; margin: 2px .35em 2px 0; padding: .1em .2em; vertical-align: middle; }
+  .maru { position: absolute; left: -14%; top: -6%; width: 128%; height: 112%; overflow: visible; pointer-events: none; visibility: hidden; }
+  .maru.on { visibility: visible; }
+  .maru path { fill: none; stroke: var(--maru); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; }
+  .maru.on path { animation: maru .5s ease-out both; }
+  @keyframes maru { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  .say { min-height: 112px; }
+  .say .card { padding-top: 8px; padding-bottom: 8px; line-height: 1.8; }
+  .say strong { font-size: 1.2em; }
+  .say .good strong { color: var(--maru); }
+  .action { margin-top: auto; position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .action button { width: 100%; }
+
+  /* 数直線 */
+  .numline { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: pointer; border-radius: 12px; }
+  .numline.locked { cursor: default; }
+  .numline text { font-family: inherit; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  .numline .axis, .numline .tick { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+  .numline .tick.small { stroke-width: 2.5; }
+  .numline .pin { fill: var(--main); stroke: #fff; stroke-width: 2.5; }
+  .numline .fill { fill: var(--mark); }
+  .numline .hop { fill: none; stroke: var(--maru); stroke-width: 2.5; stroke-linecap: round; }
+  .numline .goal { fill: var(--maru); stroke: #fff; stroke-width: 2.5; }
+  .numline .bar { stroke: var(--ink); stroke-width: 1.5; }
+
+  /* 式と、数字を入れる わく */
+  .ask small { font-size: .82em; font-weight: 500; color: var(--sub); }
+  .eq { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 4px 0 10px; }
+  .eq .left { font-size: 1.85em; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .eq .left .op { margin: 0 .12em; }
+  .eq .boxes { display: flex; align-items: center; gap: 6px; padding: 2px 4px; }
+  .eq .stack { display: flex; flex-direction: column; gap: 5px; }
+  .eq .stack hr { width: 100%; margin: 0; border: 0; border-top: 4px solid var(--ink); }
+  .eq .box { width: 52px; min-height: 48px; height: 48px; padding: 0; font-size: 1.55em; line-height: 1; border-width: 3px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+  .eq .box.free { border-style: dashed; }
+  .eq .box.now { border-color: var(--main); background: #fff6d6; }
+  .eq .locked { margin-left: 16px; }
+  .eq .locked .box { width: auto; min-width: 1.4em; height: auto; min-height: 0; border: 0; font-size: 1.85em; line-height: 1.15; background: none; color: var(--ink); cursor: default; transform: none; }
+  .eq .locked .stack { gap: 2px; }
+  .eq .locked .box[data-box="w"] { min-width: 0; }
+  .eq .locked .box.empty { display: none; }
+  .eq .locked .stack.empty { display: none; }
+  .eq .shown .box { color: var(--maru); }
+  .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 0 2px 6px; }
+  .keys button { min-width: 48px; min-height: 52px; padding: 0; font-size: 1.35em; line-height: 1; }
+  .keys button.word { font-size: 1em; }
+
+  /* テープの図 */
+  .tapes { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto 4px; }
+  .tapes text { font-family: inherit; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  .tapes rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+  .tapes .a { fill: var(--mark); }
+  .tapes .b { fill: #8fc4f2; }
+  .tapes .off { fill: #eef1f6; stroke: #8a97ae; stroke-dasharray: 3 3; }
+  .tapes .cross { stroke: var(--maru); stroke-width: 2.5; stroke-linecap: round; }
+  .tapes .edge { fill: none; stroke-width: 3; }
+  .tapes .dim { stroke: var(--sub); stroke-width: 2; }
+
+  /* おわり */
+  .end { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; text-align: center; }
+  .end h1 { font-size: 3em; line-height: 1.4; letter-spacing: .12em; }
+  .end .days { justify-content: center; }
+  .end .days small { text-align: center; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .two button { min-height: 72px; font-size: 1.1em; padding: 6px 8px; }
+
+  dialog { border: 2px solid var(--line); border-radius: 18px; padding: 20px; width: min(420px, calc(100vw - 32px)); color: var(--ink); text-align: center; }
+  dialog::backdrop { background: rgba(28, 41, 71, .45); }
+  dialog p { font-size: 1.2em; font-weight: 700; margin-bottom: 16px; }
+
+  @media (min-width: 700px) {
+    body { font-size: 22px; }
+    #app { padding-left: 24px; padding-right: 24px; gap: 20px; }
+    button { min-height: 64px; }
+    button.primary { min-height: 80px; }
+    .choose .pair button { min-height: 260px; }
+    .play { padding: 24px 16px 18px; }
+    .ask .big { font-size: 2.8em; }
+    .action { margin-top: 0; }
+    .eq { gap: 12px; margin: 14px 0 20px; }
+    .eq .left, .eq .locked .box { font-size: 2.3em; }
+    .eq .box { width: 84px; height: 72px; }
+    .eq .locked .box { width: auto; height: auto; }
+    .keys { gap: 10px; max-width: 620px; margin: 0 auto; }
+    .keys button { min-height: 68px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .maru.on path { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- ============================================================
+     1. 共通の計算（画面にも保存にもさわらない。tests/check.mjs からも読む）
+     ============================================================ -->
+<script id="core">
+globalThis.Sansu = (() => {
+  // --- 分数（n = 分子, d = 分母。どちらも整数） ---
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const Frac = {
+    equal: (a, b) => a.n * b.d === b.n * a.d,           // 大きさが同じか（約分していなくてもよい）
+    reduce: ({ n, d }) => { const g = gcd(n, d) || 1; return { n: n / g, d: d / g }; },
+  };
+
+  // --- 乱数 ---
+  const randInt = (min, max, rng = Math.random) => min + Math.floor(rng() * (max - min + 1));
+  const shuffle = (list, rng = Math.random) => {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = randInt(0, i, rng); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+
+  // --- 日付。端末の日付で数える（toISOString は世界標準時なので使わない） ---
+  const dayKey = (t = new Date()) =>
+    `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  const dayBefore = (key) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };
+
+  // total … やった日の数（減らない）。streak … きょうかきのうまで続いている日数（とぎれたら0）
+  const countDays = (dates, today) => {
+    const set = new Set(dates);
+    let day = set.has(today) ? today : dayBefore(today);
+    let streak = 0;
+    while (set.has(day)) { streak++; day = dayBefore(day); }
+    return { total: set.size, streak };
+  };
+
+  // 日数のふりがな（2日は「ふつか」）。それ以外は「日」に「にち」
+  const DAY_KANA = { 1: 'いちにち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
+  const daysText = (n) => {
+    const num = `<span class="num">${n}</span>`;
+    return DAY_KANA[n] ? `{${num}日|${DAY_KANA[n]}}` : `${num}{日|にち}`;
+  };
+
+  // --- 段階を開ける条件: 1回目の正解が4問以上の回が、2回続く ---
+  const ROUND = 5, PASS = 4;
+  const passed = (rounds) => rounds.some((r, i) => i > 0 && r.first >= PASS && rounds[i - 1].first >= PASS);
+  const isOpen = (results, user, unitId, stageNo) => stageNo === 1 ||
+    passed(results.filter(r => r.user === user && r.unit === unitId && r.stage === stageNo - 1));
+
+  // --- 記録 ---
+  const VERSION = '0.1.0';     // アプリの版。公開するたびに上げる
+  const FORMAT = 1;            // 書き出しの形の版（"v"）。形を変えたときだけ上げる
+  // 1回の始まりにつける番号と日時。例 { id: '20261228T163012-a3f9', date: '2026-12-28', time: '16:30' }
+  const stamp = (t = new Date(), rng = Math.random) => {
+    const two = (n) => String(n).padStart(2, '0'), date = dayKey(t);
+    const [h, m, s] = [t.getHours(), t.getMinutes(), t.getSeconds()].map(two);
+    return { id: `${date.replaceAll('-', '')}T${h}${m}${s}-${randInt(0, 0xffff, rng).toString(16).padStart(4, '0')}`, date, time: `${h}:${m}` };
+  };
+  // 答えを文字にする。{ n:3, d:5 } → 3/5、{ w:1, n:3, d:5 } → 1 3/5、整数だけ → 1
+  const plain = ({ w = 0, n, d }) => d === 1 && n === 0 ? String(w) : `${w ? `${w} ` : ''}${n}/${d}`;
+
+  // 書き出し: 1回を1行のJSONに。前の形の記録に無い項目は、空（文字は ""、数は null、miss は []）
+  const toLines = (results) => results.map(r => JSON.stringify({
+    v: FORMAT, id: r.id ?? '', date: r.date ?? '', time: r.time ?? '', child: r.user ?? '',
+    app: 'sansu-app', ver: r.ver ?? '', skill: r.skill ?? '', stage: r.unit && r.stage ? `${r.unit}-${r.stage}` : '',
+    count: r.count ?? null, first: r.first ?? null, final: r.final ?? null, seconds: r.seconds ?? null, miss: r.miss ?? [],
+  })).join('\n');
+
+  // --- 単元の登録 ---
+  const units = [];
+  const addUnit = (unit) => units.push(unit);
+
+  // --- 文の書き方: {漢字|かんじ} でふりがな、[3/5] で分数 ---
+  const fracHTML = (n, d) => `<span class="frac" role="img" aria-label="${d}ぶんの${n}"><span>${n}</span><span>${d}</span></span>`;
+  const text = (s) => s
+    .replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>')
+    .replace(/\[(\d+)\/(\d+)\]/g, (_, n, d) => fracHTML(n, d));
+
+  return { Frac, randInt, shuffle, dayKey, countDays, daysText, ROUND, PASS, passed, isOpen, VERSION, stamp, plain, toLines, units, addUnit, text };
+})();
+</script>
+
+<!-- ============================================================
+     2. 図の部品（どの単元からも使える）
+     ============================================================ -->
+<script id="figures">
+// 0から1までを d こに分けた数直線。
+//   onPick(k) … k番目のめもりが選ばれた
+//   戻り値の clear() / lock() / show(k) で、消す・さわれなくする・答えを図で見せる
+Sansu.numberLine = (host, d, onPick) => {
+  const W = 360, H = 134, LEFT = 26, RIGHT = W - 26, Y = 74;
+  const x = (k) => LEFT + (RIGHT - LEFT) * k / d;
+  const ticks = Array.from({ length: d + 1 }, (_, k) => {
+    const end = k === 0 || k === d, h = end ? 17 : 11;
+    return `<line class="tick${end ? '' : ' small'}" x1="${x(k)}" x2="${x(k)}" y1="${Y - h}" y2="${Y + h}"/>`;
+  }).join('');
+  host.innerHTML = `
+    <svg class="numline" viewBox="0 0 ${W} ${H}" tabindex="0" role="slider"
+         aria-label="0から1までのすうちょくせん" aria-valuemin="0" aria-valuemax="${d}">
+      <rect width="${W}" height="${H}" fill="transparent"/>
+      <g class="under"></g>
+      <line class="axis" x1="${LEFT}" x2="${RIGHT}" y1="${Y}" y2="${Y}"/>${ticks}
+      <text x="${LEFT}" y="${Y + 44}" font-size="24">0</text>
+      <text x="${RIGHT}" y="${Y + 44}" font-size="24">1</text>
+      <g class="over"></g>
+    </svg>`;
+  const svg = host.querySelector('svg'), under = svg.querySelector('.under'), over = svg.querySelector('.over');
+  let picked = null, locked = false;
+
+  const pick = (k) => {
+    if (locked) return;
+    picked = Math.max(0, Math.min(d, k));
+    svg.setAttribute('aria-valuenow', picked);
+    const px = x(picked);
+    over.innerHTML = `<path class="pin" d="M${px} ${Y - 4} L${px - 13} ${Y - 34} A16 16 0 1 1 ${px + 13} ${Y - 34} Z"/><circle cx="${px}" cy="${Y - 43}" r="6" fill="#fff"/>`;
+    onPick(picked);
+  };
+  const fromPointer = (e) => {
+    const box = svg.getBoundingClientRect();
+    const sx = (e.clientX - box.left) * W / box.width;
+    pick(Math.round((sx - LEFT) / (RIGHT - LEFT) * d));
+  };
+  svg.addEventListener('pointerdown', fromPointer);
+  svg.addEventListener('pointermove', (e) => { if (e.buttons) fromPointer(e); });
+  svg.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (step) { e.preventDefault(); pick(picked === null ? 0 : picked + step); }
+  });
+
+  return {
+    clear() { picked = null; over.innerHTML = ''; svg.removeAttribute('aria-valuenow'); },
+    lock() { locked = true; svg.classList.add('locked'); },
+    show(k) {
+      under.innerHTML = `<rect class="fill" x="${x(0)}" y="${Y - 11}" width="${x(k) - x(0)}" height="22"/>`;
+      let s = '';
+      for (let i = 1; i <= k; i++) {
+        const a = x(i - 1) + 2, b = x(i) - 2, mid = (a + b) / 2;
+        s += `<path class="hop" d="M${a} ${Y - 20} Q${mid} ${Y - 58} ${b} ${Y - 20}"/><text x="${mid}" y="${Y - 50}" font-size="17">${i}</text>`;
+      }
+      for (let i = 1; i < d; i++) {
+        s += `<text x="${x(i)}" y="${Y + 32}" font-size="16">${i}</text><line class="bar" x1="${x(i) - 9}" x2="${x(i) + 9}" y1="${Y + 37}" y2="${Y + 37}"/><text x="${x(i)}" y="${Y + 53}" font-size="16">${d}</text>`;
+      }
+      over.innerHTML = s + `<circle class="goal" cx="${x(k)}" cy="${Y}" r="10"/>`;
+    },
+  };
+};
+
+// 数字を入れる わく（帯分数か分数）と、数字のボタン
+//   left  … 左がわの式（HTML）
+//   whole … 整数の わく。'need' いる / 'free' からでもよい / 'none' なし
+//   onChange(a) … そろったら { w, n, d }（w と n/d。整数だけなら n=0, d=1）、そろわなければ null
+//   戻り値の lock(right) は、ボタンを消して図の場所を返す。right があれば、わくに正しい答えを出す
+Sansu.numberBoxes = (host, { left, whole, onChange }) => {
+  const order = whole === 'need' ? ['w', 'n', 'd'] : whole === 'free' ? ['n', 'd', 'w'] : ['n', 'd'];
+  const names = { w: 'せいすう', n: 'ぶんし', d: 'ぶんぼ' };
+  const value = { w: '', n: '', d: '' };
+  let now = order[0], locked = false;
+  const box = (k) => `<button class="box${k === 'w' && whole === 'free' ? ' free' : ''}" data-box="${k}"></button>`;
+  host.innerHTML = `
+    <div class="eq"><div class="left">${left}<span class="op">＝</span></div>
+      <div class="boxes maru-here">${whole === 'none' ? '' : box('w')}<div class="stack">${box('n')}<hr>${box('d')}</div></div></div>
+    <div class="fig"><div class="keys">
+      ${[1, 2, 3, 4, 5].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button class="word" data-key="del">けす</button>
+      ${[6, 7, 8, 9, 0].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button data-key="next" aria-label="つぎの わくへ">→</button>
+    </div></div>`;
+
+  const paint = () => host.querySelectorAll('.box').forEach(b => {
+    const k = b.dataset.box;
+    b.textContent = value[k];
+    b.classList.toggle('now', k === now && !locked);
+    b.setAttribute('aria-label', `${names[k]} ${value[k] || 'からっぽ'}`);
+  });
+  const read = () => {
+    const { w, n, d } = value;
+    if (n !== '' && Number(d) > 0) return whole === 'need' && w === '' ? null : { w: Number(w), n: Number(n), d: Number(d) };
+    if (whole === 'free' && w !== '' && n === '' && d === '') return { w: Number(w), n: 0, d: 1 };
+    return null;
+  };
+  host.querySelectorAll('.box').forEach(b => b.onclick = () => { if (!locked) { now = b.dataset.box; paint(); } });
+  host.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+    const key = b.dataset.key;
+    if (key === 'next') now = order[(order.indexOf(now) + 1) % order.length];
+    else {
+      if (key === 'del') value[now] = value[now].slice(0, -1);
+      else if (value[now] === '0') value[now] = key;           // 「05」のようにしない
+      else if (value[now].length < 2) value[now] += key;
+      onChange(read());
+    }
+    paint();
+  });
+  paint();
+
+  return {
+    clear() { now = order[0]; paint(); },        // 入れた数字はのこす。なおしたい所だけ直せるように
+    lock(right) {
+      locked = true;
+      if (right) {
+        value.w = right.w || !right.n ? String(right.w) : '';
+        value.n = right.n ? String(right.n) : '';
+        value.d = right.n ? String(right.d) : '';
+      }
+      paint();
+      const boxes = host.querySelector('.boxes');
+      boxes.classList.add('locked');
+      if (right) boxes.classList.add('shown');
+      boxes.querySelectorAll('.box').forEach(b => { b.classList.toggle('empty', b.textContent === ''); b.disabled = true; });
+      boxes.querySelector('.stack').classList.toggle('empty', value.n === '');
+      return host.querySelector('.fig');
+    },
+  };
+};
+
+// テープの図。1本が1で、それぞれ d こに分けてある
+//   cells  … ぬるマスを左から順に。'a' 黄色 / 'b' 水色 / 'off' とりさった分
+//   labels … true なら、1本ごとに「1」か「分数」を左に書く
+Sansu.tapes = (host, d, cells, labels) => {
+  const rows = Math.max(1, Math.ceil(cells.length / d));
+  const LEFT = labels ? 44 : 14, W = 360 - LEFT - 14, BH = 24, STEP = 32, TOP = labels ? 4 : 24, cw = W / d;
+  let s = labels ? '' : `<path class="dim" fill="none" d="M${LEFT} 6V18M${LEFT} 12H${LEFT + W / 2 - 14}M${LEFT + W / 2 + 14} 12H${LEFT + W}M${LEFT + W} 6V18"/><text x="${LEFT + W / 2}" y="18" font-size="17">1</text>`;
+  for (let r = 0; r < rows; r++) {
+    const y = TOP + r * STEP;
+    for (let c = 0; c < d; c++) {
+      const kind = cells[r * d + c] || '', x = LEFT + c * cw, mx = x + cw / 2, my = y + BH / 2;
+      s += `<rect class="${kind}" x="${x}" y="${y}" width="${cw}" height="${BH}"/>`;
+      if (kind === 'off') s += `<path class="cross" d="M${mx - 6} ${my - 6}L${mx + 6} ${my + 6}M${mx + 6} ${my - 6}L${mx - 6} ${my + 6}"/>`;
+    }
+    s += `<rect class="edge" x="${LEFT}" y="${y}" width="${W}" height="${BH}"/>`;
+    if (labels) {
+      const k = Math.min(d, cells.length - r * d);
+      s += k === d ? `<text x="22" y="${y + 19}" font-size="20">1</text>`
+        : `<text x="22" y="${y + 10}" font-size="14">${k}</text><path class="dim" d="M12 ${y + 13}H32"/><text x="22" y="${y + 26}" font-size="14">${d}</text>`;
+    }
+  }
+  host.innerHTML = `<svg class="tapes" viewBox="0 0 360 ${TOP + rows * STEP}" aria-hidden="true">${s}</svg>`;
+};
+</script>
+
+<!-- ============================================================
+     3. 単元「分数」
+        段階の約束:
+          skill                何の力かを表すID。画面の名前や段階の番号が変わっても変えない
+          make(rng)            問題を5問ぶん作る。中身は保存できる形（数と文字だけ）
+          check(q, a)          正しければ true
+          plain(q)             問題を短い文字にする（記録の miss に入れる）。例 3/5、7/8+3/8
+          hint(q, a)           1回目のあとに出す短いヒント
+          explain(q)           答えを見せるときの文
+          ask(q)               問題の文
+          note(q, a)           正解のときに足す文（約分など）。なくてもよい
+          mount(host, q, set)  答える場所を作る。答えが決まったら set(a)、まだなら set(null) をよぶ。
+                               clear() と finish(right) を返す。
+                               finish は、さわれなくして図で答えを見せる。right は正解できたか
+     ============================================================ -->
+<script id="unit-bunsu">
+(() => {
+const { Frac, randInt, shuffle, ROUND } = Sansu;
+const DENOMINATORS = [2, 3, 4, 5, 6, 7, 8];
+const five = (rng) => shuffle(DENOMINATORS, rng).slice(0, ROUND);   // 分母が全部ちがうので、同じ問題は出ない
+const total = (a) => ({ n: a.w * a.d + a.n, d: a.d });              // { w, n, d } を1つの分数にする
+const mixed = ({ n, d }) => ({ w: Math.floor(n / d), n: n % d, d });
+const write = (a) => `${a.w || ''}[${a.n}/${a.d}]`;
+
+// 約分できる答えのとき「約分するとこうなるよ」。帯分数で答えたら帯分数で見せる
+// 説明の文と書き方がちがう答え（もう約分してある、帯分数にしてある）には、同じ大きさだと伝える
+const reduceNote = (q, a) => {
+  const t = total(a), small = Frac.reduce(t);
+  if (small.d === 1) return '';
+  if (small.d === t.d) return a.d !== q.d || (q.op && a.w) ? `<br>${write(a)}も おなじ {大|おお}きさだよ。` : '';
+  return `<br>{約分|やくぶん}すると こうなるよ。 ${write(a.w ? mixed(small) : { w: 0, ...small })}`;
+};
+
+// 段階3の答え（分子）
+const result = (q) => q.op === '+' ? q.a + q.b : q.a - q.b;
+const sign = (q) => q.op === '+' ? '＋' : '−';
+
+Sansu.addUnit({
+  id: 'bunsu',
+  name: '分数',
+  title: '{分数|ぶんすう}',
+  stages: [
+    {
+      skill: 'math.frac.meaning',
+      title: '{数直線|すうちょくせん}で さがそう',
+      reveal: 'こたえは ここだよ',
+      // 分母2〜8から5つえらび、それぞれ 0 より大きく 1 より小さい分数にする
+      make(rng = Math.random) {
+        return five(rng).map(d => ({ n: randInt(1, d - 1, rng), d }));
+      },
+      check: (q, a) => Frac.equal(q, a),
+      plain: Sansu.plain,
+      hint(q, a) {
+        if (a.n === q.n - 1) return '0は かぞえないよ。0の つぎの めもりが 1つめだよ。';
+        if (a.n === q.d - q.n) return '0の ほうから かぞえてみよう。';
+        return `1つの めもりは [1/${q.d}]だよ。0から ${q.n}つぶん すすもう。`;
+      },
+      explain: (q) => q.n === 1
+        ? `1を ${q.d}つに わけた 1つが [1/${q.d}]だよ。`
+        : `[1/${q.d}]が ${q.n}つぶんで [${q.n}/${q.d}]だよ。`,
+      ask: (q) => `<span class="big maru-here">[${q.n}/${q.d}]</span>は どこかな？<br>{線|せん}の {上|うえ}を タップしてね`,
+      mount(host, q, set) {
+        const line = Sansu.numberLine(host, q.d, (k) => set({ n: k, d: q.d }));
+        return { clear: line.clear, finish() { line.lock(); line.show(q.n); } };
+      },
+    },
+    {
+      skill: 'math.frac.mixed',
+      title: '{仮分数|かぶんすう}と {帯分数|たいぶんすう}',
+      // to: 'mixed'    仮分数 n/d を帯分数に（ちょうど整数になるものは出さない）
+      // to: 'improper' 帯分数 w と n/d を仮分数に
+      make(rng = Math.random) {
+        const kinds = shuffle(['mixed', 'mixed', 'improper', 'improper', rng() < .5 ? 'mixed' : 'improper'], rng);
+        return five(rng).map((d, i) => {
+          const w = randInt(1, 3, rng), n = randInt(1, d - 1, rng);
+          return kinds[i] === 'mixed' ? { to: 'mixed', n: w * d + n, d } : { to: 'improper', w, n, d };
+        });
+      },
+      plain: Sansu.plain,
+      value: (q) => q.to === 'mixed' ? { n: q.n, d: q.d } : total(q),
+      check(q, a) {
+        if (!Frac.equal(this.value(q), total(a))) return false;
+        return q.to === 'improper' || (a.w > 0 && a.n > 0 && a.n < a.d);   // 帯分数の形になっているか
+      },
+      hint(q, a) {
+        if (Frac.equal(this.value(q), total(a))) return '{大|おお}きさは おなじだよ。{分数|ぶんすう}の ところを 1より {小|ちい}さく しよう。';
+        if (a.d !== q.d) return `{分母|ぶんぼ}は ${q.d}の ままだよ。`;
+        return q.to === 'mixed'
+          ? `[${q.d}/${q.d}]で 1に なるよ。[${q.n}/${q.d}]の {中|なか}に 1は いくつ あるかな？`
+          : `1は [${q.d}/${q.d}]だよ。[1/${q.d}]が ぜんぶで いくつ あるかな？`;
+      },
+      explain(q) {
+        const v = this.value(q), m = mixed(v);
+        return q.to === 'mixed'
+          ? `1が ${m.w}つと [${m.n}/${q.d}]で、${write(m)}だよ。`
+          : `[1/${q.d}]が ${q.d}×${q.w}＋${q.n}＝${v.n}こで、[${v.n}/${q.d}]だよ。`;
+      },
+      note: reduceNote,
+      ask: (q) => q.to === 'mixed' ? '{帯分数|たいぶんすう}に なおそう' : '{仮分数|かぶんすう}に なおそう',
+      mount(host, q, set) {
+        const v = this.value(q), toMixed = q.to === 'mixed';
+        const boxes = Sansu.numberBoxes(host, { left: Sansu.text(write(toMixed ? { w: 0, ...v } : q)), whole: toMixed ? 'need' : 'none', onChange: set });
+        return {
+          clear: boxes.clear,
+          finish(right) { Sansu.tapes(boxes.lock(right ? null : toMixed ? mixed(v) : { w: 0, ...v }), q.d, Array(v.n).fill('a'), true); },
+        };
+      },
+    },
+    {
+      skill: 'math.frac.addsub_like',
+      title: '{分数|ぶんすう}の たし{算|ざん}と ひき{算|ざん}',
+      // a/d ＋ b/d か a/d − b/d。ひき算は a が b 以上（答えは0以上）
+      make(rng = Math.random) {
+        const round = () => {
+          const ops = shuffle(['+', '+', '-', '-', rng() < .5 ? '+' : '-'], rng);
+          return five(rng).map((d, i) => {
+            const b = randInt(1, d - 1, rng);
+            return { op: ops[i], a: ops[i] === '+' ? randInt(1, d - 1, rng) : randInt(b, 2 * d - 1, rng), b, d };
+          });
+        };
+        // 答えがちょうど0か1になる問題は、1回に1問まで
+        let qs;
+        do qs = round(); while (qs.filter(q => result(q) % q.d === 0).length > 1);
+        return qs;
+      },
+      check: (q, a) => Frac.equal({ n: result(q), d: q.d }, total(a)),
+      plain: (q) => `${q.a}/${q.d}${q.op}${q.b}/${q.d}`,
+      hint(q, a) {
+        if (a.d !== q.d && a.n) return `{分母|ぶんぼ}は ${q.d}の まま。{分子|ぶんし}だけ ${q.op === '+' ? 'たそう' : 'ひこう'}。`;
+        if (a.d === q.d && total(a).n === (q.op === '+' ? Math.abs(q.a - q.b) : q.a + q.b)) return q.op === '+' ? '＋の しるしだよ。たしてみよう。' : '−の しるしだよ。ひいてみよう。';
+        return `[1/${q.d}]が ${q.a}こと ${q.b}こだよ。${q.op === '+' ? 'あわせて' : 'ひくと'} なんこかな？`;
+      },
+      explain(q) {
+        const n = result(q), end = n === 0 ? '0' : n === q.d ? `[${n}/${q.d}]、つまり 1` : `[${n}/${q.d}]`;
+        return `[1/${q.d}]が ${q.a}${sign(q)}${q.b}＝${n}こで、${end}だよ。`;
+      },
+      note: reduceNote,
+      ask: () => 'けいさん しよう<br><small>{点線|てんせん}の わくは、からっぽでも いいよ</small>',
+      mount(host, q, set) {
+        const n = result(q);
+        const boxes = Sansu.numberBoxes(host, { left: Sansu.text(`[${q.a}/${q.d}]<span class="op">${sign(q)}</span>[${q.b}/${q.d}]`), whole: 'free', onChange: set });
+        return {
+          clear: boxes.clear,
+          finish(right) {
+            const fig = boxes.lock(right ? null : { w: 0, n, d: q.d });
+            const cells = q.op === '+' ? [...Array(q.a).fill('a'), ...Array(q.b).fill('b')] : [...Array(n).fill('a'), ...Array(q.b).fill('off')];
+            Sansu.tapes(fig, q.d, cells, false);
+          },
+        };
+      },
+    },
+  ],
+});
+})();
+</script>
+
+<!-- ============================================================
+     4. 保存。キーはかならず「sansu-」で始める。ほかのキーは読まない・消さない
+          sansu-user     さいごに選んだ A か B
+          sansu-results  1回ごとの結果（日数と段階は、ここから毎回計算する）
+          sansu-misses   1回目でまちがえた問題（あとで復習に使う）
+     ============================================================ -->
+<script id="store">
+Sansu.store = (() => {
+  const PREFIX = 'sansu-';
+  const memory = {};                       // 端末に保存できないときだけ使う
+  const store = {
+    failed: false,
+    get(name, fallback) {
+      if (name in memory) return memory[name];
+      let raw = null;
+      try { raw = localStorage.getItem(PREFIX + name); } catch { store.failed = true; }
+      if (raw === null) return fallback;
+      try {
+        const value = JSON.parse(raw);
+        if (Array.isArray(value) === Array.isArray(fallback)) return value;
+      } catch { /* 下で、こわれた中身をとっておく */ }
+      try { localStorage.setItem(`${PREFIX}${name}-broken`, raw); } catch { store.failed = true; }
+      return fallback;
+    },
+    set(name, value) {
+      try { localStorage.setItem(PREFIX + name, JSON.stringify(value)); delete memory[name]; }
+      catch { memory[name] = value; store.failed = true; }
+    },
+    add(name, item) { store.set(name, [...store.get(name, []), item]); },
+  };
+  return store;
+})();
+</script>
+
+<!-- ============================================================
+     5. 画面
+     ============================================================ -->
+<script id="screens">
+(() => {
+  const { store, text: T, units, ROUND } = Sansu;
+  const app = document.getElementById('app');
+  const $ = (sel) => app.querySelector(sel);
+  let user = store.get('user', null);
+  if (user !== 'A' && user !== 'B') user = null;
+  let screen = '';
+
+  const draw = (name, html) => {
+    screen = name;
+    if (user) document.body.dataset.user = user;
+    app.innerHTML = html;
+    window.scrollTo(0, 0);
+  };
+
+  const daysHTML = () => {
+    const dates = store.get('results', []).filter(r => r.user === user).map(r => r.date);
+    const { total, streak } = Sansu.countDays(dates, Sansu.dayKey());
+    return T(`<section class="card days"><span>ぜんぶで</span><strong>${Sansu.daysText(total)}</strong>${streak >= 2 ? `<small>${Sansu.daysText(streak)} つづいているよ</small>` : ''}</section>`);
+  };
+  const noticeHTML = () => store.failed
+    ? T('<p class="card notice">この{画面|がめん}では、けっかを のこせないよ。おうちの {人|ひと}に みせてね。</p>') : '';
+
+  // --- A か B をえらぶ ---
+  function showChoose() {
+    draw('choose', T(`
+      <main class="choose">
+        <h1>さんすう</h1>
+        <p>どちらで はじめる？</p>
+        <div class="pair"><button data-pick="A">A</button><button data-pick="B">B</button></div>
+      </main>`));
+    app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+      user = b.dataset.pick;
+      store.set('user', user);
+      showHome();
+    });
+  }
+
+  // --- ホーム ---
+  function showHome() {
+    const results = store.get('results', []);
+    const stageHTML = (unit, s, i) => {
+      const open = Sansu.isOpen(results, user, unit.id, i + 1);
+      const ready = open && !s.soon;
+      const note = ready ? '' : `<small>${s.soon ? 'いま つくっているよ' : `{段階|だんかい}${i}を つづけると ひらくよ`}</small>`;
+      return `<button class="stage${ready ? ' open' : ''}" data-unit="${unit.id}" data-stage="${i + 1}"${ready ? '' : ' disabled'}>
+        <span class="no">${i + 1}</span><span class="txt">${s.title}${note}</span></button>`;
+    };
+    draw('home', T(`
+      <header class="top"><h1>さんすう</h1><button class="who" id="who"><b>${user}</b>かえる</button></header>
+      ${noticeHTML()}${daysHTML()}
+      ${units.map(u => `<section class="unit"><h2>${u.title}</h2>${u.stages.map((s, i) => stageHTML(u, s, i)).join('')}</section>`).join('')}
+      <footer class="foot"><button id="copy">けっかをコピー</button><p id="copied" role="status"></p></footer>`));
+    $('#who').onclick = showChoose;
+    $('#copy').onclick = copyResults;
+    app.querySelectorAll('.stage').forEach(b => b.onclick = () =>
+      play(units.find(u => u.id === b.dataset.unit), Number(b.dataset.stage)));
+  }
+
+  async function copyResults() {
+    const lines = Sansu.toLines(store.get('results', []));
+    const say = (s) => { const p = $('#copied'); if (p) p.innerHTML = T(s); };
+    if (!lines) return say('まだ けっかが ないよ');
+    try { await navigator.clipboard.writeText(lines); say('コピーしたよ'); }
+    catch {
+      // 自動でコピーできない端末では、文字を出して自分でコピーしてもらう
+      if (!$('.result-text')) {
+        const area = document.createElement('textarea');
+        area.className = 'result-text'; area.readOnly = true; area.setAttribute('aria-label', 'けっか');
+        $('.foot').append(area);
+      }
+      const area = $('.result-text');
+      area.value = lines; area.focus(); area.select();
+      say('この {文字|もじ}を ながおしして コピーしてね');
+    }
+  }
+
+  // --- 時間。画面を閉じているあいだは数えない。画面には出さない ---
+  const clock = {
+    ms: 0, from: null,
+    start() { this.ms = 0; this.from = performance.now(); },
+    pause() { if (this.from !== null) { this.ms += performance.now() - this.from; this.from = null; } },
+    resume() { if (this.from === null) this.from = performance.now(); },
+    stop() { this.pause(); return Math.max(1, Math.round(this.ms / 1000)); },
+  };
+
+  // --- 5問 ---
+  function play(unit, stageNo) {
+    const stage = unit.stages[stageNo - 1];
+    const questions = stage.make();
+    const begin = Sansu.stamp();                        // 日付は、始めた日で数える
+    const base = { ...begin, ver: Sansu.VERSION, user, unit: unit.id, stage: stageNo, skill: stage.skill };
+    const miss = [];
+    let first = 0, final = 0;
+    clock.start();
+    ask(0);
+
+    function ask(i) {
+      const q = questions[i];
+      let answer = null, tries = 0, done = false, quietUntil = 0;
+      draw('play', T(`
+        <header class="top"><button id="quit">やめる</button>
+          <div class="dots" role="img" aria-label="${ROUND}もんの うち ${i + 1}もんめ">${questions.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}</div></header>
+        <main class="card play"><p class="ask">${stage.ask(q)}</p><div id="work"></div></main>
+        <div class="say" role="status"></div>
+        <div class="action"><button class="primary" id="go" disabled>こたえる</button></div>
+        <dialog id="ask-quit"><p>ここで やめる？</p><div class="two"><button id="stay">つづける</button><button id="leave">やめる</button></div></dialog>`));
+
+      const go = $('#go'), say = $('.say'), quit = $('#ask-quit');
+      const work = stage.mount($('#work'), q, (a) => { answer = a; go.disabled = a === null; });
+      const big = $('.maru-here');                       // 正解したとき、ここに赤い丸がつく
+      if (big) big.insertAdjacentHTML('beforeend', '<svg class="maru" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M58 5 C20 -2 3 28 5 54 C8 84 34 98 58 94 C86 89 98 66 95 42 C92 18 74 4 48 7"/></svg>');
+      const tell = (cls, head, body) => { say.innerHTML = T(`<div class="card ${cls}"><strong>${head}</strong><br>${body}</div>`); };
+      $('#quit').onclick = () => quit.showModal();
+      $('#stay').onclick = () => quit.close();
+      $('#leave').onclick = showHome;
+
+      const finish = (right) => {
+        done = true;
+        work.finish(right);
+        go.textContent = 'つぎへ'; go.disabled = false;
+      };
+      go.onclick = () => {
+        if (performance.now() < quietUntil) return;      // 2度おしで、文を読まずに進まないように
+        quietUntil = performance.now() + 500;
+        if (done) return i + 1 < questions.length ? ask(i + 1) : end();
+        tries++;
+        if (stage.check(q, answer)) {
+          if (tries === 1) first++;
+          final++;
+          if (big) $('.maru').classList.add('on');
+          finish(true);
+          tell('good', 'せいかい！', stage.explain(q) + (stage.note ? stage.note(q, answer) : ''));
+        } else if (tries === 1) {
+          miss.push({ q: stage.plain(q), a: Sansu.plain(answer) });
+          store.add('misses', { ...base, q, answer });
+          tell('', 'もう いちど やってみよう', stage.hint(q, answer));
+          answer = null; go.disabled = true; work.clear();
+        } else {
+          finish(false);
+          tell('', stage.reveal || 'こたえは こうなるよ', stage.explain(q));
+        }
+      };
+    }
+
+    function end() {
+      const before = Sansu.isOpen(store.get('results', []), user, unit.id, stageNo + 1);
+      store.add('results', { ...base, count: ROUND, first, final, seconds: clock.stop(), miss });
+      const next = unit.stages[stageNo];
+      const opened = next && !before && Sansu.isOpen(store.get('results', []), user, unit.id, stageNo + 1);
+      draw('end', T(`
+        <main class="end">
+          <h1>おわり</h1>
+          <p>${ROUND}もん、さいごまで できたね。</p>
+          ${opened ? `<p class="card">${next.soon ? `つぎの {段階|だんかい}は いま つくっているよ。まっていてね。` : `{段階|だんかい}${stageNo + 1}が ひらいたよ！`}</p>` : ''}
+          ${noticeHTML()}${daysHTML()}
+          <div class="two"><button id="home">ホームへ</button><button id="again">もう1{回|かい}</button></div>
+        </main>`));
+      $('#home').onclick = showHome;
+      $('#again').onclick = () => play(unit, stageNo);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (screen === 'play') document.hidden ? clock.pause() : clock.resume();
+    else if (screen === 'home' && !document.hidden) showHome();   // 日付が変わっていたら数え直す
+  });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  user ? showHome() : showChoose();
+})();
+</script>
+</body>
+</html>
