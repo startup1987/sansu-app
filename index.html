@@ -112,11 +112,12 @@
   .dots i.now { background: var(--mark); }
   .play { padding: 8px 6px 4px; }
   .ask { text-align: center; font-size: 1.15em; font-weight: 700; padding: 0 8px; line-height: 1.7; }
-  .ask .big { position: relative; display: inline-flex; font-size: 2.3em; line-height: 1; margin: 2px .35em 2px 0; padding: .1em .2em; vertical-align: middle; }
-  .ask .maru { position: absolute; left: -14%; top: -6%; width: 128%; height: 112%; overflow: visible; pointer-events: none; visibility: hidden; }
-  .ask .maru.on { visibility: visible; }
-  .ask .maru path { fill: none; stroke: var(--maru); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; }
-  .ask .maru.on path { animation: maru .5s ease-out both; }
+  .maru-here { position: relative; }
+  .ask .big { display: inline-flex; font-size: 2.3em; line-height: 1; margin: 2px .35em 2px 0; padding: .1em .2em; vertical-align: middle; }
+  .maru { position: absolute; left: -14%; top: -6%; width: 128%; height: 112%; overflow: visible; pointer-events: none; visibility: hidden; }
+  .maru.on { visibility: visible; }
+  .maru path { fill: none; stroke: var(--maru); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; }
+  .maru.on path { animation: maru .5s ease-out both; }
   @keyframes maru { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
   .say { min-height: 112px; }
   .say .card { padding-top: 8px; padding-bottom: 8px; line-height: 1.8; }
@@ -136,6 +137,39 @@
   .numline .hop { fill: none; stroke: var(--maru); stroke-width: 2.5; stroke-linecap: round; }
   .numline .goal { fill: var(--maru); stroke: #fff; stroke-width: 2.5; }
   .numline .bar { stroke: var(--ink); stroke-width: 1.5; }
+
+  /* 式と、数字を入れる わく */
+  .ask small { font-size: .82em; font-weight: 500; color: var(--sub); }
+  .eq { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 4px 0 10px; }
+  .eq .left { font-size: 1.85em; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .eq .left .op { margin: 0 .12em; }
+  .eq .boxes { display: flex; align-items: center; gap: 6px; padding: 2px 4px; }
+  .eq .stack { display: flex; flex-direction: column; gap: 5px; }
+  .eq .stack hr { width: 100%; margin: 0; border: 0; border-top: 4px solid var(--ink); }
+  .eq .box { width: 52px; min-height: 48px; height: 48px; padding: 0; font-size: 1.55em; line-height: 1; border-width: 3px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+  .eq .box.free { border-style: dashed; }
+  .eq .box.now { border-color: var(--main); background: #fff6d6; }
+  .eq .locked { margin-left: 16px; }
+  .eq .locked .box { width: auto; min-width: 1.4em; height: auto; min-height: 0; border: 0; font-size: 1.85em; line-height: 1.15; background: none; color: var(--ink); cursor: default; transform: none; }
+  .eq .locked .stack { gap: 2px; }
+  .eq .locked .box[data-box="w"] { min-width: 0; }
+  .eq .locked .box.empty { display: none; }
+  .eq .locked .stack.empty { display: none; }
+  .eq .shown .box { color: var(--maru); }
+  .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 0 2px 6px; }
+  .keys button { min-width: 48px; min-height: 52px; padding: 0; font-size: 1.35em; line-height: 1; }
+  .keys button.word { font-size: 1em; }
+
+  /* テープの図 */
+  .tapes { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto 4px; }
+  .tapes text { font-family: inherit; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  .tapes rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+  .tapes .a { fill: var(--mark); }
+  .tapes .b { fill: #8fc4f2; }
+  .tapes .off { fill: #eef1f6; stroke: #8a97ae; stroke-dasharray: 3 3; }
+  .tapes .cross { stroke: var(--maru); stroke-width: 2.5; stroke-linecap: round; }
+  .tapes .edge { fill: none; stroke-width: 3; }
+  .tapes .dim { stroke: var(--sub); stroke-width: 2; }
 
   /* おわり */
   .end { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; text-align: center; }
@@ -157,8 +191,14 @@
     .play { padding: 24px 16px 18px; }
     .ask .big { font-size: 2.8em; }
     .action { margin-top: 0; }
+    .eq { gap: 12px; margin: 14px 0 20px; }
+    .eq .left, .eq .locked .box { font-size: 2.3em; }
+    .eq .box { width: 84px; height: 72px; }
+    .eq .locked .box { width: auto; height: auto; }
+    .keys { gap: 10px; max-width: 620px; margin: 0 auto; }
+    .keys button { min-height: 68px; }
   }
-  @media (prefers-reduced-motion: reduce) { .ask .maru.on path { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .maru.on path { animation: none; } }
 </style>
 </head>
 <body>
@@ -287,6 +327,95 @@ Sansu.numberLine = (host, d, onPick) => {
     },
   };
 };
+
+// 数字を入れる わく（帯分数か分数）と、数字のボタン
+//   left  … 左がわの式（HTML）
+//   whole … 整数の わく。'need' いる / 'free' からでもよい / 'none' なし
+//   onChange(a) … そろったら { w, n, d }（w と n/d。整数だけなら n=0, d=1）、そろわなければ null
+//   戻り値の lock(right) は、ボタンを消して図の場所を返す。right があれば、わくに正しい答えを出す
+Sansu.numberBoxes = (host, { left, whole, onChange }) => {
+  const order = whole === 'need' ? ['w', 'n', 'd'] : whole === 'free' ? ['n', 'd', 'w'] : ['n', 'd'];
+  const names = { w: 'せいすう', n: 'ぶんし', d: 'ぶんぼ' };
+  const value = { w: '', n: '', d: '' };
+  let now = order[0], locked = false;
+  const box = (k) => `<button class="box${k === 'w' && whole === 'free' ? ' free' : ''}" data-box="${k}"></button>`;
+  host.innerHTML = `
+    <div class="eq"><div class="left">${left}<span class="op">＝</span></div>
+      <div class="boxes maru-here">${whole === 'none' ? '' : box('w')}<div class="stack">${box('n')}<hr>${box('d')}</div></div></div>
+    <div class="fig"><div class="keys">
+      ${[1, 2, 3, 4, 5].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button class="word" data-key="del">けす</button>
+      ${[6, 7, 8, 9, 0].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button data-key="next" aria-label="つぎの わくへ">→</button>
+    </div></div>`;
+
+  const paint = () => host.querySelectorAll('.box').forEach(b => {
+    const k = b.dataset.box;
+    b.textContent = value[k];
+    b.classList.toggle('now', k === now && !locked);
+    b.setAttribute('aria-label', `${names[k]} ${value[k] || 'からっぽ'}`);
+  });
+  const read = () => {
+    const { w, n, d } = value;
+    if (n !== '' && Number(d) > 0) return whole === 'need' && w === '' ? null : { w: Number(w), n: Number(n), d: Number(d) };
+    if (whole === 'free' && w !== '' && n === '' && d === '') return { w: Number(w), n: 0, d: 1 };
+    return null;
+  };
+  host.querySelectorAll('.box').forEach(b => b.onclick = () => { if (!locked) { now = b.dataset.box; paint(); } });
+  host.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+    const key = b.dataset.key;
+    if (key === 'next') now = order[(order.indexOf(now) + 1) % order.length];
+    else {
+      if (key === 'del') value[now] = value[now].slice(0, -1);
+      else if (value[now] === '0') value[now] = key;           // 「05」のようにしない
+      else if (value[now].length < 2) value[now] += key;
+      onChange(read());
+    }
+    paint();
+  });
+  paint();
+
+  return {
+    clear() { now = order[0]; paint(); },        // 入れた数字はのこす。なおしたい所だけ直せるように
+    lock(right) {
+      locked = true;
+      if (right) {
+        value.w = right.w || !right.n ? String(right.w) : '';
+        value.n = right.n ? String(right.n) : '';
+        value.d = right.n ? String(right.d) : '';
+      }
+      paint();
+      const boxes = host.querySelector('.boxes');
+      boxes.classList.add('locked');
+      if (right) boxes.classList.add('shown');
+      boxes.querySelectorAll('.box').forEach(b => { b.classList.toggle('empty', b.textContent === ''); b.disabled = true; });
+      boxes.querySelector('.stack').classList.toggle('empty', value.n === '');
+      return host.querySelector('.fig');
+    },
+  };
+};
+
+// テープの図。1本が1で、それぞれ d こに分けてある
+//   cells  … ぬるマスを左から順に。'a' 黄色 / 'b' 水色 / 'off' とりさった分
+//   labels … true なら、1本ごとに「1」か「分数」を左に書く
+Sansu.tapes = (host, d, cells, labels) => {
+  const rows = Math.max(1, Math.ceil(cells.length / d));
+  const LEFT = labels ? 44 : 14, W = 360 - LEFT - 14, BH = 24, STEP = 32, TOP = labels ? 4 : 24, cw = W / d;
+  let s = labels ? '' : `<path class="dim" fill="none" d="M${LEFT} 6V18M${LEFT} 12H${LEFT + W / 2 - 14}M${LEFT + W / 2 + 14} 12H${LEFT + W}M${LEFT + W} 6V18"/><text x="${LEFT + W / 2}" y="18" font-size="17">1</text>`;
+  for (let r = 0; r < rows; r++) {
+    const y = TOP + r * STEP;
+    for (let c = 0; c < d; c++) {
+      const kind = cells[r * d + c] || '', x = LEFT + c * cw, mx = x + cw / 2, my = y + BH / 2;
+      s += `<rect class="${kind}" x="${x}" y="${y}" width="${cw}" height="${BH}"/>`;
+      if (kind === 'off') s += `<path class="cross" d="M${mx - 6} ${my - 6}L${mx + 6} ${my + 6}M${mx + 6} ${my - 6}L${mx - 6} ${my + 6}"/>`;
+    }
+    s += `<rect class="edge" x="${LEFT}" y="${y}" width="${W}" height="${BH}"/>`;
+    if (labels) {
+      const k = Math.min(d, cells.length - r * d);
+      s += k === d ? `<text x="22" y="${y + 19}" font-size="20">1</text>`
+        : `<text x="22" y="${y + 10}" font-size="14">${k}</text><path class="dim" d="M12 ${y + 13}H32"/><text x="22" y="${y + 26}" font-size="14">${d}</text>`;
+    }
+  }
+  host.innerHTML = `<svg class="tapes" viewBox="0 0 360 ${TOP + rows * STEP}" aria-hidden="true">${s}</svg>`;
+};
 </script>
 
 <!-- ============================================================
@@ -297,10 +426,33 @@ Sansu.numberLine = (host, d, onPick) => {
           hint(q, a)           1回目のあとに出す短いヒント
           explain(q)           答えを見せるときの文
           ask(q)               問題の文
-          mount(host, q, set)  答える場所を作る。答えが決まったら set(a) をよぶ。
-                               clear() / lock() / show(q) を返す
+          note(q, a)           正解のときに足す文（約分など）。なくてもよい
+          mount(host, q, set)  答える場所を作る。答えが決まったら set(a)、まだなら set(null) をよぶ。
+                               clear() と finish(right) を返す。
+                               finish は、さわれなくして図で答えを見せる。right は正解できたか
      ============================================================ -->
 <script id="unit-bunsu">
+(() => {
+const { Frac, randInt, shuffle, ROUND } = Sansu;
+const DENOMINATORS = [2, 3, 4, 5, 6, 7, 8];
+const five = (rng) => shuffle(DENOMINATORS, rng).slice(0, ROUND);   // 分母が全部ちがうので、同じ問題は出ない
+const total = (a) => ({ n: a.w * a.d + a.n, d: a.d });              // { w, n, d } を1つの分数にする
+const mixed = ({ n, d }) => ({ w: Math.floor(n / d), n: n % d, d });
+const write = (a) => `${a.w || ''}[${a.n}/${a.d}]`;
+
+// 約分できる答えのとき「約分するとこうなるよ」。帯分数で答えたら帯分数で見せる
+// 説明の文と書き方がちがう答え（もう約分してある、帯分数にしてある）には、同じ大きさだと伝える
+const reduceNote = (q, a) => {
+  const t = total(a), small = Frac.reduce(t);
+  if (small.d === 1) return '';
+  if (small.d === t.d) return a.d !== q.d || (q.op && a.w) ? `<br>${write(a)}も おなじ {大|おお}きさだよ。` : '';
+  return `<br>{約分|やくぶん}すると こうなるよ。 ${write(a.w ? mixed(small) : { w: 0, ...small })}`;
+};
+
+// 段階3の答え（分子）
+const result = (q) => q.op === '+' ? q.a + q.b : q.a - q.b;
+const sign = (q) => q.op === '+' ? '＋' : '−';
+
 Sansu.addUnit({
   id: 'bunsu',
   name: '分数',
@@ -308,12 +460,12 @@ Sansu.addUnit({
   stages: [
     {
       title: '{数直線|すうちょくせん}で さがそう',
+      reveal: 'こたえは ここだよ',
       // 分母2〜8から5つえらび、それぞれ 0 より大きく 1 より小さい分数にする
       make(rng = Math.random) {
-        return Sansu.shuffle([2, 3, 4, 5, 6, 7, 8], rng).slice(0, Sansu.ROUND)
-          .map(d => ({ n: Sansu.randInt(1, d - 1, rng), d }));
+        return five(rng).map(d => ({ n: randInt(1, d - 1, rng), d }));
       },
-      check: (q, a) => Sansu.Frac.equal(q, a),
+      check: (q, a) => Frac.equal(q, a),
       hint(q, a) {
         if (a.n === q.n - 1) return '0は かぞえないよ。0の つぎの めもりが 1つめだよ。';
         if (a.n === q.d - q.n) return '0の ほうから かぞえてみよう。';
@@ -322,16 +474,96 @@ Sansu.addUnit({
       explain: (q) => q.n === 1
         ? `1を ${q.d}つに わけた 1つが [1/${q.d}]だよ。`
         : `[1/${q.d}]が ${q.n}つぶんで [${q.n}/${q.d}]だよ。`,
-      ask: (q) => `<span class="big">[${q.n}/${q.d}]</span>は どこかな？<br>{線|せん}の {上|うえ}を タップしてね`,
+      ask: (q) => `<span class="big maru-here">[${q.n}/${q.d}]</span>は どこかな？<br>{線|せん}の {上|うえ}を タップしてね`,
       mount(host, q, set) {
         const line = Sansu.numberLine(host, q.d, (k) => set({ n: k, d: q.d }));
-        return { clear: line.clear, lock: line.lock, show: () => line.show(q.n) };
+        return { clear: line.clear, finish() { line.lock(); line.show(q.n); } };
       },
     },
-    { title: '{仮分数|かぶんすう}と {帯分数|たいぶんすう}', soon: true },
-    { title: '{分数|ぶんすう}の たし{算|ざん}と ひき{算|ざん}', soon: true },
+    {
+      title: '{仮分数|かぶんすう}と {帯分数|たいぶんすう}',
+      // to: 'mixed'    仮分数 n/d を帯分数に（ちょうど整数になるものは出さない）
+      // to: 'improper' 帯分数 w と n/d を仮分数に
+      make(rng = Math.random) {
+        const kinds = shuffle(['mixed', 'mixed', 'improper', 'improper', rng() < .5 ? 'mixed' : 'improper'], rng);
+        return five(rng).map((d, i) => {
+          const w = randInt(1, 3, rng), n = randInt(1, d - 1, rng);
+          return kinds[i] === 'mixed' ? { to: 'mixed', n: w * d + n, d } : { to: 'improper', w, n, d };
+        });
+      },
+      value: (q) => q.to === 'mixed' ? { n: q.n, d: q.d } : total(q),
+      check(q, a) {
+        if (!Frac.equal(this.value(q), total(a))) return false;
+        return q.to === 'improper' || (a.w > 0 && a.n > 0 && a.n < a.d);   // 帯分数の形になっているか
+      },
+      hint(q, a) {
+        if (Frac.equal(this.value(q), total(a))) return '{大|おお}きさは おなじだよ。{分数|ぶんすう}の ところを 1より {小|ちい}さく しよう。';
+        if (a.d !== q.d) return `{分母|ぶんぼ}は ${q.d}の ままだよ。`;
+        return q.to === 'mixed'
+          ? `[${q.d}/${q.d}]で 1に なるよ。[${q.n}/${q.d}]の {中|なか}に 1は いくつ あるかな？`
+          : `1は [${q.d}/${q.d}]だよ。[1/${q.d}]が ぜんぶで いくつ あるかな？`;
+      },
+      explain(q) {
+        const v = this.value(q), m = mixed(v);
+        return q.to === 'mixed'
+          ? `1が ${m.w}つと [${m.n}/${q.d}]で、${write(m)}だよ。`
+          : `[1/${q.d}]が ${q.d}×${q.w}＋${q.n}＝${v.n}こで、[${v.n}/${q.d}]だよ。`;
+      },
+      note: reduceNote,
+      ask: (q) => q.to === 'mixed' ? '{帯分数|たいぶんすう}に なおそう' : '{仮分数|かぶんすう}に なおそう',
+      mount(host, q, set) {
+        const v = this.value(q), toMixed = q.to === 'mixed';
+        const boxes = Sansu.numberBoxes(host, { left: Sansu.text(write(toMixed ? { w: 0, ...v } : q)), whole: toMixed ? 'need' : 'none', onChange: set });
+        return {
+          clear: boxes.clear,
+          finish(right) { Sansu.tapes(boxes.lock(right ? null : toMixed ? mixed(v) : { w: 0, ...v }), q.d, Array(v.n).fill('a'), true); },
+        };
+      },
+    },
+    {
+      title: '{分数|ぶんすう}の たし{算|ざん}と ひき{算|ざん}',
+      // a/d ＋ b/d か a/d − b/d。ひき算は a が b 以上（答えは0以上）
+      make(rng = Math.random) {
+        const round = () => {
+          const ops = shuffle(['+', '+', '-', '-', rng() < .5 ? '+' : '-'], rng);
+          return five(rng).map((d, i) => {
+            const b = randInt(1, d - 1, rng);
+            return { op: ops[i], a: ops[i] === '+' ? randInt(1, d - 1, rng) : randInt(b, 2 * d - 1, rng), b, d };
+          });
+        };
+        // 答えがちょうど0か1になる問題は、1回に1問まで
+        let qs;
+        do qs = round(); while (qs.filter(q => result(q) % q.d === 0).length > 1);
+        return qs;
+      },
+      check: (q, a) => Frac.equal({ n: result(q), d: q.d }, total(a)),
+      hint(q, a) {
+        if (a.d !== q.d && a.n) return `{分母|ぶんぼ}は ${q.d}の まま。{分子|ぶんし}だけ ${q.op === '+' ? 'たそう' : 'ひこう'}。`;
+        if (a.d === q.d && total(a).n === (q.op === '+' ? Math.abs(q.a - q.b) : q.a + q.b)) return q.op === '+' ? '＋の しるしだよ。たしてみよう。' : '−の しるしだよ。ひいてみよう。';
+        return `[1/${q.d}]が ${q.a}こと ${q.b}こだよ。${q.op === '+' ? 'あわせて' : 'ひくと'} なんこかな？`;
+      },
+      explain(q) {
+        const n = result(q), end = n === 0 ? '0' : n === q.d ? `[${n}/${q.d}]、つまり 1` : `[${n}/${q.d}]`;
+        return `[1/${q.d}]が ${q.a}${sign(q)}${q.b}＝${n}こで、${end}だよ。`;
+      },
+      note: reduceNote,
+      ask: () => 'けいさん しよう<br><small>{点線|てんせん}の わくは、からっぽでも いいよ</small>',
+      mount(host, q, set) {
+        const n = result(q);
+        const boxes = Sansu.numberBoxes(host, { left: Sansu.text(`[${q.a}/${q.d}]<span class="op">${sign(q)}</span>[${q.b}/${q.d}]`), whole: 'free', onChange: set });
+        return {
+          clear: boxes.clear,
+          finish(right) {
+            const fig = boxes.lock(right ? null : { w: 0, n, d: q.d });
+            const cells = q.op === '+' ? [...Array(q.a).fill('a'), ...Array(q.b).fill('b')] : [...Array(n).fill('a'), ...Array(q.b).fill('off')];
+            Sansu.tapes(fig, q.d, cells, false);
+          },
+        };
+      },
+    },
   ],
 });
+})();
 </script>
 
 <!-- ============================================================
@@ -478,18 +710,18 @@ Sansu.store = (() => {
         <div class="action"><button class="primary" id="go" disabled>こたえる</button></div>
         <dialog id="ask-quit"><p>ここで やめる？</p><div class="two"><button id="stay">つづける</button><button id="leave">やめる</button></div></dialog>`));
 
-      const big = $('.ask .big');                        // 正解したとき、ここに赤い丸がつく
-      if (big) big.insertAdjacentHTML('beforeend', '<svg class="maru" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M58 5 C20 -2 3 28 5 54 C8 84 34 98 58 94 C86 89 98 66 95 42 C92 18 74 4 48 7"/></svg>');
       const go = $('#go'), say = $('.say'), quit = $('#ask-quit');
-      const work = stage.mount($('#work'), q, (a) => { answer = a; go.disabled = false; });
+      const work = stage.mount($('#work'), q, (a) => { answer = a; go.disabled = a === null; });
+      const big = $('.maru-here');                       // 正解したとき、ここに赤い丸がつく
+      if (big) big.insertAdjacentHTML('beforeend', '<svg class="maru" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M58 5 C20 -2 3 28 5 54 C8 84 34 98 58 94 C86 89 98 66 95 42 C92 18 74 4 48 7"/></svg>');
       const tell = (cls, head, body) => { say.innerHTML = T(`<div class="card ${cls}"><strong>${head}</strong><br>${body}</div>`); };
       $('#quit').onclick = () => quit.showModal();
       $('#stay').onclick = () => quit.close();
       $('#leave').onclick = showHome;
 
-      const finish = () => {
+      const finish = (right) => {
         done = true;
-        work.lock(); work.show();
+        work.finish(right);
         go.textContent = 'つぎへ'; go.disabled = false;
       };
       go.onclick = () => {
@@ -500,15 +732,15 @@ Sansu.store = (() => {
         if (stage.check(q, answer)) {
           if (tries === 1) first++;
           if (big) $('.maru').classList.add('on');
-          finish();
-          tell('good', 'せいかい！', stage.explain(q));
+          finish(true);
+          tell('good', 'せいかい！', stage.explain(q) + (stage.note ? stage.note(q, answer) : ''));
         } else if (tries === 1) {
           store.add('misses', { date: Sansu.dayKey(), user, unit: unit.id, stage: stageNo, q, answer });
           tell('', 'もう いちど やってみよう', stage.hint(q, answer));
           answer = null; go.disabled = true; work.clear();
         } else {
-          finish();
-          tell('', 'こたえは ここだよ', stage.explain(q));
+          finish(false);
+          tell('', stage.reveal || 'こたえは こうなるよ', stage.explain(q));
         }
       };
     }

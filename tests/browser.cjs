@@ -6,7 +6,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), http = req
 
 const shots = process.argv[2];
 const page0 = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'sansu-'));
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sansu-'));
 const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
 
 (async () => {
@@ -16,8 +16,8 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   const outside = [], errors = [];
 
   // 毎回ブラウザごと立ち上げ直す（保存先のフォルダだけ同じ）
-  const launch = async (viewport, at) => {
-    const c = await chromium.launchPersistentContext(profile, { viewport, hasTouch: true, deviceScaleFactor: 2, timezoneId: 'Asia/Tokyo', locale: 'ja-JP', permissions: ['clipboard-read', 'clipboard-write'] });
+  const launch = async (viewport, at, profile = 'flow') => {
+    const c = await chromium.launchPersistentContext(path.join(temp, profile), { viewport, hasTouch: true, deviceScaleFactor: 2, timezoneId: 'Asia/Tokyo', locale: 'ja-JP', permissions: ['clipboard-read', 'clipboard-write'] });
     const p = c.pages()[0];
     p.on('pageerror', e => errors.push(String(e)));
     p.on('request', r => { if (!r.url().startsWith(url) && !r.url().startsWith('data:')) outside.push(r.url()); });
@@ -31,7 +31,7 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
     const r = await p.evaluate(() => {
       const bare = [], w = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
       while (w.nextNode()) { const n = w.currentNode; if (/[一-龠]/.test(n.data) && !n.parentElement.closest('ruby,textarea')) bare.push(n.data.trim()); }
-      const small = [...document.querySelectorAll('#app button')].filter(b => b.offsetParent && (b.offsetHeight < 48 || b.offsetWidth < 48)).map(b => b.textContent);
+      const small = [...document.querySelectorAll('#app button')].filter(b => b.offsetParent && !b.closest('.locked') && (b.offsetHeight < 48 || b.offsetWidth < 48)).map(b => b.textContent);
       const go = document.getElementById('go');
       return { bare, small, text: document.body.innerText, wide: document.documentElement.scrollWidth > innerWidth, below: go ? go.getBoundingClientRect().bottom - innerHeight : 0,
         covered: !!go && !!document.querySelector('.say .card') && document.querySelector('.say .card').getBoundingClientRect().bottom > go.getBoundingClientRect().top };
@@ -74,13 +74,23 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   };
   const saved = (p, k) => p.evaluate(k => JSON.parse(localStorage.getItem('sansu-' + k)), k);
 
+  // 数字のボタンで答える
+  const press = async (p, box, n) => {
+    await p.tap(`[data-box="${box}"]`);
+    for (let i = 0; i < 2; i++) await p.tap('[data-key="del"]');
+    for (const c of String(n)) await p.tap(`[data-key="${c}"]`);
+  };
+  const enter = async (p, a) => { for (const k of ['w', 'n', 'd']) if (k in a) await press(p, k, a[k]); };
+
+  // 1日目から順に、同じ保存先で続ける
+  const flow = async () => {
   // --- 1日目（日本時間の朝。世界標準時ではまだ前の日） ---
   let [c, p] = await launch(PHONE, '2026-12-31T07:30:00+09:00');
   await p.evaluate(() => { localStorage.setItem('other-app', 'さわらない'); });
   await look(p, '01-えらぶ');
   await p.tap('[data-pick="A"]');
   await look(p, '02-ホーム-はじめ');
-  await p.tap('.stage.open');
+  await p.tap('[data-stage="1"]');
   const missed = await round(p, [0, 1, 2, 0, 0], { q0: '03-もんだい', p0: '03b-えらんだ', a0: '04-せいかい', w10: '05-ヒント', a2: '06-こたえ' });
   await look(p, '07-おわり');
   assert.equal(await plainText(p, '.streak strong'), '1日');
@@ -97,10 +107,10 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   assert.equal(await plainText(p, '#who b'), 'A', '選んだAが残っている');
   assert.equal(await plainText(p, '.streak strong'), '1日');
   assert.deepEqual(await saved(p, 'results'), results);
-  await p.tap('.stage.open'); await round(p, [0, 0, 0, 0, 1]);
+  await p.tap('[data-stage="1"]'); await round(p, [0, 0, 0, 0, 1]);
   assert.equal(await plainText(p, '.streak strong'), '2日');
   await p.tap('#again'); await round(p, [0, 0, 0, 0, 0]);
-  assert.match(await plainText(p, '.end'), /つぎの段階/);
+  assert.match(await plainText(p, '.end'), /段階2がひらいたよ/);
   assert.equal(await plainText(p, '.streak strong'), '2日', '同じ日に2回でも1日');
   await look(p, '08-おわり-段階クリア');
   await p.tap('#home');
@@ -110,8 +120,9 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   for (const l of lines) assert.match(l, /^\d{4}-\d\d-\d\d,[AB],分数,1,5,[0-5],\d+$/);
   assert.deepEqual(lines.map(l => l.split(',')[5]), ['3', '4', '5']);
   await look(p, '09-ホーム-2日');
+  assert.equal(await p.locator('.stage.open').count(), 2, '段階2が開いて、段階3はまだ');
   // やめる: 結果には入らない
-  await p.tap('.stage.open'); await p.tap('#quit'); await look(p, '10-やめる'); await p.tap('#leave');
+  await p.tap('[data-stage="1"]'); await p.tap('#quit'); await look(p, '10-やめる'); await p.tap('#leave');
   assert.equal((await saved(p, 'results')).length, 3);
   // Bに かえる: Aの日数は出ない
   await p.tap('#who'); await p.tap('[data-pick="B"]');
@@ -124,7 +135,7 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   [c, p] = await launch(IPAD, '2027-01-05T09:00:00+09:00');
   assert.equal(await plainText(p, '.streak strong'), 'また1日目から');
   await look(p, '11-iPad-ホーム');
-  await p.tap('.stage.open');
+  await p.tap('[data-stage="1"]');
   await round(p, [0, 0, 0, 0, 0], { q0: '12-iPad-もんだい', a0: '13-iPad-せいかい' });
   assert.equal(await plainText(p, '.streak strong'), '1日');
   const keys = await p.evaluate(() => Object.keys(localStorage));
@@ -138,9 +149,80 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   await c.close();
   console.log('OK とぎれた日・iPad・ほかのアプリの記録・めもりのタップ');
 
+  // --- 段階2と3。実際に数字のボタンで答える ---
+  // 問題を画面の式から読みとって、ここで計算する
+  const solve = async (p) => {
+    const f = await p.$$eval('.eq .left .frac', l => l.map(e => ({ n: +e.children[0].textContent, d: +e.children[1].textContent })));
+    const left = await plainText(p, '.eq .left');
+    if (f.length === 2) return { n: left.includes('＋') ? f[0].n + f[1].n : f[0].n - f[1].n, d: f[0].d };
+    if (await p.locator('[data-box="w"]').count()) return { w: Math.floor(f[0].n / f[0].d), n: f[0].n % f[0].d, d: f[0].d };
+    return { n: parseInt(await p.$eval('.eq .left', e => e.firstChild.data)) * f[0].d + f[0].n, d: f[0].d };
+  };
+  const roundEq = async (p, wrongs) => {
+    for (let i = 0; i < 5; i++) {
+      const a = await solve(p);
+      for (let t = 0; t < wrongs[i]; t++) { await enter(p, { ...a, n: a.n + 1 + t }); await go(p); }
+      if (wrongs[i] < 2) { await enter(p, a); await go(p); assert.match(await plainText(p, '.say'), /せいかい/); }
+      else {
+        assert.match(await plainText(p, '.say'), /こたえはこうなるよ/);
+        if (a.n) assert.equal(await p.textContent('[data-box="n"]'), String(a.n), '正しい答えが わくに出る');
+      }
+      await go(p);
+    }
+    assert.match(await plainText(p, 'h1'), /おわり/);
+  };
+  [c, p] = await launch(PHONE, '2027-01-06T09:00:00+09:00');
+  await p.tap('[data-stage="2"]');
+  await roundEq(p, [0, 1, 0, 0, 0]);
+  await p.tap('#again'); await roundEq(p, [0, 0, 2, 0, 0]);
+  assert.match(await plainText(p, '.end'), /段階3がひらいたよ/);
+  await p.tap('#home');
+  assert.equal(await p.locator('.stage.open').count(), 3);
+  await look(p, '14-ホーム-ぜんぶ');
+  await p.tap('[data-stage="3"]');
+  await roundEq(p, [0, 1, 2, 0, 0]);
+  results = await saved(p, 'results');
+  assert.deepEqual(results.slice(-3).map(r => [r.stage, r.first]), [[2, 4], [2, 4], [3, 3]]);
+  assert.deepEqual((await saved(p, 'misses')).slice(-4).map(m => [m.stage, Object.keys(m.answer).join('')]), [[2, 'wnd'], [2, 'wnd'], [3, 'wnd'], [3, 'wnd']]);
+  await c.close();
+  console.log('OK 段階2と3を通す・段階3が開く');
+
+  };
+
+  // 図や文がいちばん大きくなる問題を見る
+  const biggest = async (size, tag) => {
+    const [c, p] = await launch(size, '2027-01-07T09:00:00+09:00', tag);
+    await p.evaluate(() => {
+      localStorage.setItem('sansu-user', '"A"');
+      localStorage.setItem('sansu-results', JSON.stringify([1, 1, 2, 2].map(stage => ({ date: '2027-01-06', user: 'A', unit: 'bunsu', stage, count: 5, first: 5, seconds: 60 }))));
+    });
+    const show = async (stage, q, tries, name) => {
+      await p.goto(url);
+      await p.evaluate(([i, q]) => { Sansu.units[0].stages[i].make = () => Array(5).fill(q); }, [stage - 1, q]);
+      await p.tap(`[data-stage="${stage}"]`);
+      await look(p, `${tag}-${name}-1もんだい`);
+      for (const [i, a] of tries.entries()) { await enter(p, a); if (i === 0) await look(p, `${tag}-${name}-2いれた`); await go(p); await look(p, `${tag}-${name}-3こたえ${i + 1}`); }
+      return plainText(p, '.say');
+    };
+    assert.match(await show(2, { to: 'mixed', n: 30, d: 8 }, [{ w: 2, n: 14, d: 8 }, { w: 3, n: 6, d: 8 }], '21'), /約分するとこうなるよ。334/);
+    await show(2, { to: 'improper', w: 3, n: 7, d: 8 }, [{ n: 10, d: 8 }, { n: 32, d: 8 }], '22');
+    await show(3, { op: '+', a: 7, b: 7, d: 8 }, [{ n: 14, d: 16 }, { w: 1, n: 6, d: 8 }], '31');
+    await show(3, { op: '-', a: 15, b: 7, d: 8 }, [{ n: 22, d: 8 }, { w: 2 }], '32');
+    assert.match(await show(3, { op: '-', a: 3, b: 3, d: 5 }, [{ w: 0 }], '33'), /せいかい.*0だよ/);
+    assert.match(await show(3, { op: '+', a: 1, b: 4, d: 5 }, [{ n: 5, d: 5 }], '34'), /つまり1だよ/);
+    // 分母が0や、わくが足りないときは押せない
+    await p.goto(url); await p.tap('[data-stage="2"]');
+    await p.tap('[data-key="1"]'); assert.ok(await p.isDisabled('#go'));
+    await p.goto(url); await p.tap('[data-stage="3"]');
+    await enter(p, { n: 1, d: 0 }); assert.ok(await p.isDisabled('#go'));
+    await c.close();
+    console.log(`OK 段階2と3の見た目（${tag}）`);
+  };
+
   // --- 保存できない端末でも止まらず、知らせる ---
+  const broken = async () => {
   const b = await chromium.launch();
-  p = await b.newPage({ viewport: PHONE });
+  const p = await b.newPage({ viewport: PHONE });
   p.on('pageerror', e => errors.push(String(e)));
   await p.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('いっぱい'); }; });
   await p.goto(url); await p.click('[data-pick="B"]');
@@ -154,9 +236,12 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   assert.equal(await p2.evaluate(() => localStorage.getItem('sansu-results-broken')), '[{こわれた');
   await b.close();
   console.log('OK 保存できないとき・記録がこわれているとき');
+  };
+
+  await Promise.all([flow(), biggest(PHONE, 'スマホ'), biggest(IPAD, 'iPad'), broken()]);
 
   assert.deepEqual(errors, []);
   assert.deepEqual(outside, [], '外への通信');
   console.log('OK エラーなし・外への通信なし');
-  server.close(); fs.rmSync(profile, { recursive: true, force: true });
+  server.close(); fs.rmSync(temp, { recursive: true, force: true });
 })().catch(e => { console.error(e); process.exit(1); });
