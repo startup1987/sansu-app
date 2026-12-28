@@ -191,3 +191,18 @@ assert.match(S.VERSION, /^\d+\.\d+\.\d+$/);
   assert.equal(Object.keys(JSON.parse(S.toLines([{}]))).length, 14);
 }
 console.log('OK 記録と書き出しの形');
+
+// --- 送り先の形と、まだ送っていない結果 ---
+{
+  const good = 'https://script.google.com/macros/s/AbC-1_z/exec';
+  for (const s of [good, `  ${good}\n`]) assert.equal(S.sendAddress(s), good);
+  for (const s of ['', null, undefined, good + '/', good + '?a=1', good + '#a', good.replace('https', 'http'), good.replace('/exec', '/dev'),
+    good.replace('script.google.com', 'script.google.com.example.com'), good.replace('script.', 'xscript.'), 'x' + good, good + '\n' + good,
+    'https://script.google.com/macros/s//exec', 'https://script.google.com/macros/s/a b/exec', 'https://script.google.com/macros/s/あ/exec',
+    'https://script.google.com/a/macros/s/abc/exec', 'https://a@script.google.com/macros/s/abc/exec']) assert.equal(S.sendAddress(s), null, String(s));
+
+  const list = [{ id: 'a' }, { date: 'idなし' }, { id: '' }, { id: 'b' }, { id: 'c' }, { id: 'c' }, { id: 'd' }];
+  assert.deepEqual(plain(S.unsent(list, ['a'], ['b'])).map(x => x.id), ['c', 'd']);
+  assert.deepEqual(plain(S.unsent([], [], [])), []);
+}
+console.log('OK 送り先の形・まだ送っていない結果');
