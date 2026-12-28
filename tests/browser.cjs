@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 
 const shots = process.argv[2];
+const { look, plainText } = require('./look.cjs')(shots);
 const page0 = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sansu-'));
 const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
@@ -26,27 +27,6 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
     return [c, p];
   };
 
-  // どの画面でも守ること: ふりがな、使わない言葉、大きさ、よこにはみ出さない
-  const look = async (p, name) => {
-    const r = await p.evaluate(() => {
-      const bare = [], w = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
-      while (w.nextNode()) { const n = w.currentNode; if (/[一-龠]/.test(n.data) && !n.parentElement.closest('ruby,textarea')) bare.push(n.data.trim()); }
-      const small = [...document.querySelectorAll('#app button')].filter(b => b.offsetParent && !b.closest('.locked') && (b.offsetHeight < 48 || b.offsetWidth < 48)).map(b => b.textContent);
-      const go = document.getElementById('go');
-      return { bare, small, text: document.body.innerText, wide: document.documentElement.scrollWidth > innerWidth, below: go ? go.getBoundingClientRect().bottom - innerHeight : 0,
-        covered: !!go && !!document.querySelector('.say .card') && document.querySelector('.say .card').getBoundingClientRect().bottom > go.getBoundingClientRect().top };
-    });
-    assert.deepEqual(r.bare, [], `${name}: ふりがなのない漢字`);
-    assert.deepEqual(r.small, [], `${name}: 小さいボタン`);
-    assert.ok(!r.wide, `${name}: よこにはみ出している`);
-    assert.ok(!/だめ|ダメ|ちがう|違う|順位|残り|のこり時間/.test(r.text), `${name}: 使わない言葉`);
-    assert.ok(!/秒|びょう|点数|てんすう|もんせいかい|せいかいは/.test(r.text) && !/\d+\s*もん\s*せいかい/.test(r.text), `${name}: 正解数や秒数`);
-    assert.ok(r.below <= 0, `${name}: こたえるボタンが画面の下にはみ出している`);
-    assert.ok(!r.covered, `${name}: ボタンが説明の文にかぶっている`);
-    if (shots) await new Promise(ok => setTimeout(ok, 600));
-    if (shots) await p.screenshot({ path: path.join(shots, `${name}.png`) });
-  };
-  const plainText = (p, sel) => p.$eval(sel, e => { const c = e.cloneNode(true); c.querySelectorAll('rt').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ''); });
   const wait = (p) => p.clock.runFor(700);
   const question = (p) => p.$eval('.ask .big .frac', e => ({ n: +e.children[0].textContent, d: +e.children[1].textContent }));
   // 数直線の k/d の場所を指でタップする（図は よこ360、線は 26〜334）
@@ -91,6 +71,7 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   await look(p, '01-えらぶ');
   await p.tap('[data-pick="A"]');
   await look(p, '02-ホーム-はじめ');
+  await p.tap('#parent'); await look(p, '02b-おうちの人へ'); await p.tap('#back');
   await p.tap('[data-stage="1"]');
   const missed = await round(p, [0, 1, 2, 0, 0], { q0: '03-もんだい', p0: '03b-えらんだ', a0: '04-せいかい', w10: '05-ヒント', a2: '06-こたえ' });
   await look(p, '07-おわり');
@@ -100,7 +81,7 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   assert.match(results[0].id, /^20261231T0730\d\d-[0-9a-f]{4}$/);
   // round() は、まず正解の1つ右（はしなら0）をタップしてまちがえる
   const miss = missed.map(q => ({ q: `${q.n}/${q.d}`, a: `${(q.n + 1) % (q.d + 1)}/${q.d}` }));
-  assert.deepEqual({ ...results[0], id: '', seconds: 0 }, { id: '', date: '2026-12-31', time: '07:30', ver: '0.1.0', user: 'A', unit: 'bunsu', stage: 1, skill: 'math.frac.meaning', count: 5, first: 3, final: 4, seconds: 0, miss });
+  assert.deepEqual({ ...results[0], id: '', seconds: 0 }, { id: '', date: '2026-12-31', time: '07:30', ver: '0.2.0', user: 'A', unit: 'bunsu', stage: 1, skill: 'math.frac.meaning', count: 5, first: 3, final: 4, seconds: 0, miss });
   assert.ok((await saved(p, 'misses')).every(m => m.id === results[0].id && m.skill === 'math.frac.meaning'));
   assert.ok(results[0].seconds >= 15 && results[0].seconds < 60, `秒数 ${results[0].seconds}`);
   assert.deepEqual((await saved(p, 'misses')).map(m => m.q), missed);

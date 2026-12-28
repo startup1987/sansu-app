@@ -105,6 +105,18 @@
   .foot p { min-height: 1.9em; color: var(--sub); text-align: center; }
   .result-text { width: 100%; min-height: 120px; font: 16px/1.5 monospace; -webkit-user-select: text; user-select: text; border: 2px solid var(--line); border-radius: 12px; padding: 10px; }
   .notice { border-color: var(--ink); }
+  .mark { min-height: 1.9em; margin: -8px 4px; font-size: .85em; color: var(--sub); text-align: right; }
+  .end .mark { text-align: center; }
+  button.quiet { min-height: 48px; border: 0; background: none; color: var(--sub); font-size: .85em; font-weight: 500; }
+
+  /* おうちの人へ */
+  .parent { display: flex; flex-direction: column; gap: 12px; }
+  .parent input { width: 100%; min-height: 56px; padding: 8px 12px; font: 16px/1.5 monospace; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; -webkit-user-select: text; user-select: text; }
+  .parent input:focus { outline: 4px solid var(--mark); }
+  .parent .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .parent #tried { min-height: 1.9em; }
+  .counts { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; padding-top: 10px; border-top: 2px solid var(--line); }
+  .counts dd { margin: 0; font-weight: 700; text-align: right; }
 
   /* もんだい */
   .dots { display: flex; gap: 8px; }
@@ -254,7 +266,7 @@ globalThis.Sansu = (() => {
     passed(results.filter(r => r.user === user && r.unit === unitId && r.stage === stageNo - 1));
 
   // --- 記録 ---
-  const VERSION = '0.1.0';     // アプリの版。公開するたびに上げる
+  const VERSION = '0.2.0';     // アプリの版。公開するたびに上げる
   const FORMAT = 1;            // 書き出しの形の版（"v"）。形を変えたときだけ上げる
   // 1回の始まりにつける番号と日時。例 { id: '20261228T163012-a3f9', date: '2026-12-28', time: '16:30' }
   const stamp = (t = new Date(), rng = Math.random) => {
@@ -266,11 +278,24 @@ globalThis.Sansu = (() => {
   const plain = ({ w = 0, n, d }) => d === 1 && n === 0 ? String(w) : `${w ? `${w} ` : ''}${n}/${d}`;
 
   // 書き出し: 1回を1行のJSONに。前の形の記録に無い項目は、空（文字は ""、数は null、miss は []）
-  const toLines = (results) => results.map(r => JSON.stringify({
+  const toRecord = (r) => ({
     v: FORMAT, id: r.id ?? '', date: r.date ?? '', time: r.time ?? '', child: r.user ?? '',
     app: 'sansu-app', ver: r.ver ?? '', skill: r.skill ?? '', stage: r.unit && r.stage ? `${r.unit}-${r.stage}` : '',
     count: r.count ?? null, first: r.first ?? null, final: r.final ?? null, seconds: r.seconds ?? null, miss: r.miss ?? [],
-  })).join('\n');
+  });
+  const toLines = (results) => results.map(r => JSON.stringify(toRecord(r))).join('\n');
+
+  // --- 送り先と、まだ送っていない結果 ---
+  // 受け付けるのは、この形のアドレスだけ。そうでなければ null
+  const sendAddress = (s) => {
+    const t = String(s ?? '').trim();
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(t) ? t : null;
+  };
+  // 番号（id）が無い、前の形の記録は送れないので入れない
+  const unsent = (results, sent, refused) => {
+    const over = new Set([...sent, ...refused]);
+    return results.filter(r => r && r.id && !over.has(r.id) && over.add(r.id));
+  };
 
   // --- 単元の登録 ---
   const units = [];
@@ -282,7 +307,7 @@ globalThis.Sansu = (() => {
     .replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>')
     .replace(/\[(\d+)\/(\d+)\]/g, (_, n, d) => fracHTML(n, d));
 
-  return { Frac, randInt, shuffle, dayKey, countDays, daysText, ROUND, PASS, passed, isOpen, VERSION, stamp, plain, toLines, units, addUnit, text };
+  return { Frac, randInt, shuffle, dayKey, countDays, daysText, ROUND, PASS, passed, isOpen, VERSION, stamp, plain, toRecord, toLines, sendAddress, unsent, units, addUnit, text };
 })();
 </script>
 
@@ -602,6 +627,10 @@ Sansu.addUnit({
           sansu-user     さいごに選んだ A か B
           sansu-results  1回ごとの結果（日数と段階は、ここから毎回計算する）
           sansu-misses   1回目でまちがえた問題（あとで復習に使う）
+          sansu-send-to  結果の送り先。この端末の中だけに置く
+          sansu-sent     とどいた結果の id
+          sansu-refused  受け取り側がことわった結果の id
+          sansu-sent-at  さいごにとどいた日時
      ============================================================ -->
 <script id="store">
 Sansu.store = (() => {
@@ -632,11 +661,109 @@ Sansu.store = (() => {
 </script>
 
 <!-- ============================================================
-     5. 画面
+     5. 結果を送る。送り先は、親が端末に設定したアドレスだけ
+        ・印（sent / refused）を付けるのは、返事を読めたときだけ。付かなければ、次の機会にまた送る
+        ・同じ id を何度送っても、受け取り側は1回しか足さない
+        ・Content-Type のほかにヘッダーを足さない（OPTIONS の通信が出て、受け取り側で止まる）
+     ============================================================ -->
+<script id="sender">
+Sansu.sender = (() => {
+  const { store } = Sansu;
+  const LIMIT = 50, TIMEOUT = 30000;
+  let sending = false, changed = () => {};
+
+  const address = () => Sansu.sendAddress(store.get('send-to', ''));
+  const waiting = () => Sansu.unsent(store.get('results', []), store.get('sent', []), store.get('refused', []));
+
+  // 送って、返事が { ok: true, … } ならそれを返す。それ以外は全部 null
+  async function post(to, body) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), TIMEOUT);
+    try {
+      const reply = await fetch(to, {
+        method: 'POST', credentials: 'omit', redirect: 'follow', signal: stop.signal,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body),
+      });
+      const data = await reply.json();
+      return reply.ok && data && data.ok === true ? data : null;
+    } catch { return null; }
+    finally { clearTimeout(timer); }
+  }
+
+  // 同時に2つ送らない。locks があれば、同じアプリを2つ開いていても1つずつになる
+  let last = Promise.resolve(), busy = 0;
+  function alone(work, wait) {
+    if (navigator.locks) {
+      return navigator.locks.request('sansu-send', wait ? {} : { ifAvailable: true }, (lock) => lock ? work() : undefined);
+    }
+    if (busy && !wait) return Promise.resolve();
+    busy++;
+    last = last.then(work).finally(() => { busy--; });
+    return last;
+  }
+
+  async function sendAll() {
+    const tried = new Set();                   // 1度の機会に、同じ結果を2回送らない
+    for (;;) {
+      const to = address();
+      const batch = waiting().filter(r => !tried.has(r.id)).slice(0, LIMIT);
+      if (!to || !batch.length) return;
+      batch.forEach(r => tried.add(r.id));
+      const reply = await post(to, { results: batch.map(Sansu.toRecord) });
+      if (!reply || !Array.isArray(reply.received)) return;
+      const ids = batch.map(r => r.id);
+      const received = ids.filter(id => reply.received.includes(id));
+      const rejected = ids.filter(id => !received.includes(id) && Array.isArray(reply.rejected) && reply.rejected.includes(id));
+      if (received.length) {
+        store.set('sent', [...store.get('sent', []), ...received]);
+        const now = Sansu.stamp();
+        store.set('sent-at', `${now.date} ${now.time}`);
+      }
+      if (rejected.length) store.set('refused', [...store.get('refused', []), ...rejected]);
+      changed();
+    }
+  }
+
+  // 送る機会がきたら呼ぶ。待たなくてよい。失敗しても何も投げない
+  async function flush() {
+    if (sending || !address() || !waiting().length) return;
+    sending = true; changed();
+    try { await alone(sendAll, false); } catch { /* 次の機会にまた送る */ }
+    sending = false; changed();
+  }
+
+  // 送り先をためす。つながったときだけ保存して、たまっている結果を送る。戻り値は 'form' / 'fail' / 'ok'
+  async function connect(typed) {
+    const to = Sansu.sendAddress(typed);
+    if (!to) return 'form';
+    let ok = false;
+    try { ok = !!await alone(() => post(to, { ping: true }), true); } catch { /* つながらなかった */ }
+    if (!ok) return 'fail';
+    store.set('send-to', to);
+    flush();
+    return 'ok';
+  }
+
+  return {
+    flush, connect,
+    ready: () => !!address(),
+    onChange(f) { changed = f; },
+    status() {
+      const results = store.get('results', []), left = waiting().length;
+      const count = (name) => { const ids = new Set(store.get(name, [])); return new Set(results.filter(r => r && r.id && ids.has(r.id)).map(r => r.id)).size; };
+      return { sending, left, sent: count('sent'), refused: count('refused'), at: store.get('sent-at', '') };
+    },
+  };
+})();
+</script>
+
+<!-- ============================================================
+     6. 画面
      ============================================================ -->
 <script id="screens">
 (() => {
-  const { store, text: T, units, ROUND } = Sansu;
+  const { store, sender, text: T, units, ROUND } = Sansu;
   const app = document.getElementById('app');
   const $ = (sel) => app.querySelector(sel);
   let user = store.get('user', null);
@@ -657,6 +784,19 @@ Sansu.store = (() => {
   };
   const noticeHTML = () => store.failed
     ? T('<p class="card notice">この{画面|がめん}では、けっかを のこせないよ。おうちの {人|ひと}に みせてね。</p>') : '';
+
+  // --- 送った印。子どもに見せるのは、この2つの言葉だけ。送り先がなければ何も出さない ---
+  const markText = () => {
+    const { sending, left, sent } = sender.status();
+    if (left) return sending ? '' : 'あとで おくるね';
+    return sent ? 'おくったよ' : '';
+  };
+  const markHTML = () => sender.ready() ? `<p class="mark" role="status">${markText()}</p>` : '';
+  sender.onChange(() => {
+    const mark = $('.mark'), counts = $('.counts');
+    if (mark) mark.textContent = markText();
+    if (counts) counts.innerHTML = countsHTML();
+  });
 
   // --- A か B をえらぶ ---
   function showChoose() {
@@ -685,9 +825,11 @@ Sansu.store = (() => {
     };
     draw('home', T(`
       <header class="top"><h1>さんすう</h1><button class="who" id="who"><b>${user}</b>かえる</button></header>
-      ${noticeHTML()}${daysHTML()}
+      ${noticeHTML()}${daysHTML()}${markHTML()}
       ${units.map(u => `<section class="unit"><h2>${u.title}</h2>${u.stages.map((s, i) => stageHTML(u, s, i)).join('')}</section>`).join('')}
-      <footer class="foot"><button id="copy">けっかをコピー</button><p id="copied" role="status"></p></footer>`));
+      <footer class="foot"><button id="copy">けっかをコピー</button><p id="copied" role="status"></p>
+        <button class="quiet" id="parent">おうちの {人|ひと}へ</button></footer>`));
+    $('#parent').onclick = () => showParent();
     $('#who').onclick = showChoose;
     $('#copy').onclick = copyResults;
     app.querySelectorAll('.stage').forEach(b => b.onclick = () =>
@@ -704,12 +846,45 @@ Sansu.store = (() => {
       if (!$('.result-text')) {
         const area = document.createElement('textarea');
         area.className = 'result-text'; area.readOnly = true; area.setAttribute('aria-label', 'けっか');
-        $('.foot').append(area);
+        $('#copied').after(area);
       }
       const area = $('.result-text');
       area.value = lines; area.focus(); area.select();
       say('この {文字|もじ}を ながおしして コピーしてね');
     }
+  }
+
+  // --- おうちの人へ。送り先のアドレスは、保存したあと画面に出さない ---
+  const countsHTML = () => {
+    const { left, sent, refused, at } = sender.status();
+    const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+    return T(row('とどいた{回|かい}', sent) + row('まだの{回|かい}', left)
+      + (refused ? row('うけとれなかった{回|かい}', refused) : '')
+      + row('さいごに とどいた{日時|にちじ}', at || 'まだ ないよ'));
+  };
+  function showParent({ edit = !sender.ready(), message = '' } = {}) {
+    draw('parent', T(`
+      <header class="top"><h1>おうちの {人|ひと}へ</h1><button id="back">もどる</button></header>
+      <main class="card parent">
+        ${edit ? `<label for="address">けっかを おくる アドレスを はってね</label>
+          <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button class="primary" id="try">ためす</button>`
+        : `<div class="set"><strong>せってい ずみ</strong><button id="change">かえる</button></div>`}
+        <p id="tried" role="status">${message}</p>
+        ${sender.ready() ? `<dl class="counts">${countsHTML()}</dl>` : ''}
+      </main>`));
+    $('#back').onclick = showHome;
+    if (!edit) { $('#change').onclick = () => showParent({ edit: true }); return; }
+    const button = $('#try'), tried = $('#tried');
+    button.onclick = async () => {
+      button.disabled = true;
+      tried.textContent = 'ためしているよ';
+      const result = await sender.connect($('#address').value);
+      if (!button.isConnected) return;                 // そのあいだに、ほかの画面へうつった
+      if (result === 'ok') return showParent({ edit: false, message: 'つながったよ' });
+      button.disabled = false;
+      tried.textContent = result === 'form' ? 'アドレスの かたちを たしかめてね' : 'つながらなかったよ。アドレスと つうしんを たしかめてね';
+    };
   }
 
   // --- 時間。画面を閉じているあいだは数えない。画面には出さない ---
@@ -790,21 +965,25 @@ Sansu.store = (() => {
           <h1>おわり</h1>
           <p>${ROUND}もん、さいごまで できたね。</p>
           ${opened ? `<p class="card">${next.soon ? `つぎの {段階|だんかい}は いま つくっているよ。まっていてね。` : `{段階|だんかい}${stageNo + 1}が ひらいたよ！`}</p>` : ''}
-          ${noticeHTML()}${daysHTML()}
+          ${noticeHTML()}${daysHTML()}${markHTML()}
           <div class="two"><button id="home">ホームへ</button><button id="again">もう1{回|かい}</button></div>
         </main>`));
       $('#home').onclick = showHome;
       $('#again').onclick = () => play(unit, stageNo);
+      sender.flush();
     }
   }
 
   document.addEventListener('visibilitychange', () => {
     if (screen === 'play') document.hidden ? clock.pause() : clock.resume();
     else if (screen === 'home' && !document.hidden) showHome();   // 日付が変わっていたら数え直す
+    if (!document.hidden) sender.flush();
   });
+  window.addEventListener('online', () => sender.flush());
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   user ? showHome() : showChoose();
+  sender.flush();
 })();
 </script>
 </body>
