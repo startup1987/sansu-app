@@ -40,6 +40,7 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
     assert.deepEqual(r.small, [], `${name}: 小さいボタン`);
     assert.ok(!r.wide, `${name}: よこにはみ出している`);
     assert.ok(!/だめ|ダメ|ちがう|違う|順位|残り|のこり時間/.test(r.text), `${name}: 使わない言葉`);
+    assert.ok(!/秒|びょう|点数|てんすう|もんせいかい|せいかいは/.test(r.text) && !/\d+\s*もん\s*せいかい/.test(r.text), `${name}: 正解数や秒数`);
     assert.ok(r.below <= 0, `${name}: こたえるボタンが画面の下にはみ出している`);
     assert.ok(!r.covered, `${name}: ボタンが説明の文にかぶっている`);
     if (shots) await new Promise(ok => setTimeout(ok, 600));
@@ -93,10 +94,14 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   await p.tap('[data-stage="1"]');
   const missed = await round(p, [0, 1, 2, 0, 0], { q0: '03-もんだい', p0: '03b-えらんだ', a0: '04-せいかい', w10: '05-ヒント', a2: '06-こたえ' });
   await look(p, '07-おわり');
-  assert.equal(await plainText(p, '.streak strong'), '1日');
+  assert.equal(await plainText(p, '.days'), 'ぜんぶで1日', '1日だけなら、続いている日数は出さない');
   let results = await saved(p, 'results');
   assert.equal(results.length, 1);
-  assert.deepEqual({ ...results[0], seconds: 0 }, { date: '2026-12-31', user: 'A', unit: 'bunsu', stage: 1, count: 5, first: 3, seconds: 0 });
+  assert.match(results[0].id, /^20261231T0730\d\d-[0-9a-f]{4}$/);
+  // round() は、まず正解の1つ右（はしなら0）をタップしてまちがえる
+  const miss = missed.map(q => ({ q: `${q.n}/${q.d}`, a: `${(q.n + 1) % (q.d + 1)}/${q.d}` }));
+  assert.deepEqual({ ...results[0], id: '', seconds: 0 }, { id: '', date: '2026-12-31', time: '07:30', ver: '0.1.0', user: 'A', unit: 'bunsu', stage: 1, skill: 'math.frac.meaning', count: 5, first: 3, final: 4, seconds: 0, miss });
+  assert.ok((await saved(p, 'misses')).every(m => m.id === results[0].id && m.skill === 'math.frac.meaning'));
   assert.ok(results[0].seconds >= 15 && results[0].seconds < 60, `秒数 ${results[0].seconds}`);
   assert.deepEqual((await saved(p, 'misses')).map(m => m.q), missed);
   await c.close();
@@ -105,20 +110,20 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   // --- 開き直す。次の日（年をまたぐ） ---
   [c, p] = await launch(PHONE, '2027-01-01T20:00:00+09:00');
   assert.equal(await plainText(p, '#who b'), 'A', '選んだAが残っている');
-  assert.equal(await plainText(p, '.streak strong'), '1日');
+  assert.equal(await plainText(p, '.days'), 'ぜんぶで1日');
   assert.deepEqual(await saved(p, 'results'), results);
   await p.tap('[data-stage="1"]'); await round(p, [0, 0, 0, 0, 1]);
-  assert.equal(await plainText(p, '.streak strong'), '2日');
+  assert.equal(await plainText(p, '.days'), 'ぜんぶで2日2日つづいているよ');
   await p.tap('#again'); await round(p, [0, 0, 0, 0, 0]);
   assert.match(await plainText(p, '.end'), /段階2がひらいたよ/);
-  assert.equal(await plainText(p, '.streak strong'), '2日', '同じ日に2回でも1日');
+  assert.equal(await plainText(p, '.days'), 'ぜんぶで2日2日つづいているよ', '同じ日に2回でも1日');
   await look(p, '08-おわり-段階クリア');
   await p.tap('#home');
   await p.tap('#copy');
-  const lines = (await p.evaluate(() => navigator.clipboard.readText())).split('\n');
-  assert.equal(lines.length, 3);
-  for (const l of lines) assert.match(l, /^\d{4}-\d\d-\d\d,[AB],分数,1,5,[0-5],\d+$/);
-  assert.deepEqual(lines.map(l => l.split(',')[5]), ['3', '4', '5']);
+  const copied = async (p) => (await p.evaluate(() => navigator.clipboard.readText())).split('\n').map(l => JSON.parse(l));
+  const lines = await copied(p);
+  assert.deepEqual(lines.map(l => [l.child, l.stage, l.first, l.final, l.miss.length]), [['A', 'bunsu-1', 3, 4, 2], ['A', 'bunsu-1', 4, 5, 1], ['A', 'bunsu-1', 5, 5, 0]]);
+  assert.equal(new Set(lines.map(l => l.id)).size, 3, 'idは重ならない');
   await look(p, '09-ホーム-2日');
   assert.equal(await p.locator('.stage.open').count(), 2, '段階2が開いて、段階3はまだ');
   // やめる: 結果には入らない
@@ -126,18 +131,18 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   assert.equal((await saved(p, 'results')).length, 3);
   // Bに かえる: Aの日数は出ない
   await p.tap('#who'); await p.tap('[data-pick="B"]');
-  assert.equal(await plainText(p, '.streak strong'), '1日目から');
+  assert.equal(await plainText(p, '.days'), 'ぜんぶで0日');
   await p.tap('#who'); await p.tap('[data-pick="A"]');
   await c.close();
   console.log('OK 開き直し・日数・書き出し・AとBの切りかえ');
 
   // --- 間があいた日。iPadの大きさ ---
   [c, p] = await launch(IPAD, '2027-01-05T09:00:00+09:00');
-  assert.equal(await plainText(p, '.streak strong'), 'また1日目から');
+  assert.equal(await plainText(p, '.days'), 'ぜんぶで2日', 'とぎれても減らない。とぎれたことは言わない');
   await look(p, '11-iPad-ホーム');
   await p.tap('[data-stage="1"]');
   await round(p, [0, 0, 0, 0, 0], { q0: '12-iPad-もんだい', a0: '13-iPad-せいかい' });
-  assert.equal(await plainText(p, '.streak strong'), '1日');
+  assert.equal(await plainText(p, '.days'), 'ぜんぶで3日');
   const keys = await p.evaluate(() => Object.keys(localStorage));
   assert.ok(keys.every(k => k === 'other-app' || k.startsWith('sansu-')), keys.join());
   assert.equal(await p.evaluate(() => localStorage.getItem('other-app')), 'さわらない');
@@ -182,7 +187,8 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   await p.tap('[data-stage="3"]');
   await roundEq(p, [0, 1, 2, 0, 0]);
   results = await saved(p, 'results');
-  assert.deepEqual(results.slice(-3).map(r => [r.stage, r.first]), [[2, 4], [2, 4], [3, 3]]);
+  assert.deepEqual(results.slice(-3).map(r => [r.skill, r.first, r.final, r.miss.length]), [['math.frac.mixed', 4, 5, 1], ['math.frac.mixed', 4, 4, 1], ['math.frac.addsub_like', 3, 4, 2]]);
+  for (const m of results.at(-1).miss) assert.match(m.q, /^\d+\/\d[+-]\d+\/\d$/);
   assert.deepEqual((await saved(p, 'misses')).slice(-4).map(m => [m.stage, Object.keys(m.answer).join('')]), [[2, 'wnd'], [2, 'wnd'], [3, 'wnd'], [3, 'wnd']]);
   await c.close();
   console.log('OK 段階2と3を通す・段階3が開く');
@@ -221,6 +227,27 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
 
   // --- 保存できない端末でも止まらず、知らせる ---
   const broken = async () => {
+  // 前の形の記録が残っている端末: 段階も日数もそのまま。新しい記録とまぜて書き出せる
+  {
+    const [c, p] = await launch(PHONE, '2027-01-07T09:00:00+09:00', 'old');
+    await p.evaluate(() => {
+      const old = (date) => ({ date, user: 'A', unit: 'bunsu', stage: 1, count: 5, first: 5, seconds: 60 });
+      localStorage.setItem('sansu-user', '"A"');
+      localStorage.setItem('sansu-results', JSON.stringify([old('2027-01-01'), old('2027-01-06')]));
+      localStorage.setItem('sansu-misses', JSON.stringify([{ date: '2027-01-01', user: 'A', unit: 'bunsu', stage: 1, q: { n: 1, d: 2 }, answer: { n: 0, d: 2 } }]));
+    });
+    await p.reload();
+    assert.equal(await plainText(p, '.days'), 'ぜんぶで2日');
+    assert.equal(await p.locator('.stage.open').count(), 2);
+    await p.tap('[data-stage="1"]'); await round(p, [1, 0, 0, 0, 0]); await p.tap('#home');
+    // 自動でコピーできない端末と同じように、文字を出させて読む（クリップボードは flow が使っている）
+    await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error()); });
+    await p.tap('#copy');
+    const lines = (await p.inputValue('.result-text')).split('\n').map(l => JSON.parse(l));
+    assert.deepEqual(lines.map(l => [l.id === '', l.skill, l.final]), [[true, '', null], [true, '', null], [false, 'math.frac.meaning', 5]]);
+    assert.equal((await saved(p, 'misses')).length, 2);
+    await c.close();
+  }
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: PHONE });
   p.on('pageerror', e => errors.push(String(e)));
@@ -235,7 +262,7 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   assert.equal(await plainText(p2, '#who b'), 'A');
   assert.equal(await p2.evaluate(() => localStorage.getItem('sansu-results-broken')), '[{こわれた');
   await b.close();
-  console.log('OK 保存できないとき・記録がこわれているとき');
+  console.log('OK 前の形の記録・保存できないとき・記録がこわれているとき');
   };
 
   await Promise.all([flow(), biggest(PHONE, 'スマホ'), biggest(IPAD, 'iPad'), broken()]);

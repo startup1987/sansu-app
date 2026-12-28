@@ -136,14 +136,17 @@ assert.deepEqual(plain(S.Frac.reduce({ n: 0, d: 8 })), { n: 0, d: 1 });
 console.log('OK 分数の計算');
 
 // --- 日数 ---
-const st = (dates, today) => plain(S.streak(dates, today));
-assert.deepEqual(st([], '2027-01-01'), { days: 0, broken: false });
-assert.deepEqual(st(['2027-01-01', '2027-01-01'], '2027-01-01'), { days: 1, broken: false }, '1日に何回やっても1日');
-assert.deepEqual(st(['2026-12-30', '2026-12-31', '2027-01-01'], '2027-01-01'), { days: 3, broken: false }, '年をまたぐ');
-assert.deepEqual(st(['2026-12-30', '2026-12-31'], '2027-01-01'), { days: 2, broken: false }, 'きょうがまだでも、きのうまでの日数');
-assert.deepEqual(st(['2026-12-30'], '2027-01-01'), { days: 0, broken: true }, 'とぎれた');
-assert.deepEqual(st(['2028-02-28', '2028-02-29', '2028-03-01'], '2028-03-01'), { days: 3, broken: false }, 'うるう年');
-console.log('OK つづいた日数');
+const days = (dates, today) => plain(S.countDays(dates, today));
+assert.deepEqual(days([], '2027-01-01'), { total: 0, streak: 0 });
+assert.deepEqual(days(['2027-01-01', '2027-01-01'], '2027-01-01'), { total: 1, streak: 1 }, '1日に何回やっても1日');
+assert.deepEqual(days(['2026-12-30', '2026-12-31', '2027-01-01'], '2027-01-01'), { total: 3, streak: 3 }, '年をまたぐ');
+assert.deepEqual(days(['2026-12-30', '2026-12-31'], '2027-01-01'), { total: 2, streak: 2 }, 'きょうがまだでも、きのうまで続いている');
+assert.deepEqual(days(['2026-12-29', '2026-12-30'], '2027-01-01'), { total: 2, streak: 0 }, 'とぎれても、ぜんぶの日数は減らない');
+assert.deepEqual(days(['2026-12-01', '2026-12-31', '2027-01-01'], '2027-01-01'), { total: 3, streak: 2 });
+assert.deepEqual(days(['2028-02-28', '2028-02-29', '2028-03-01'], '2028-03-01'), { total: 3, streak: 3 }, 'うるう年');
+assert.match(S.text(S.daysText(2)), /2<\/span>日<rt>ふつか<\/rt>/);
+assert.match(S.text(S.daysText(11)), /11<\/span><ruby>日<rt>にち<\/rt>/);
+console.log('OK 日数');
 
 // --- 段階を開ける条件 ---
 const res = (...firsts) => firsts.map(first => ({ user: 'A', unit: 'bunsu', stage: 1, first }));
@@ -156,9 +159,35 @@ assert.ok(!open2(res(4, 4), 'B'), 'AとBは別');
 assert.ok(!S.isOpen(res(4, 4), 'A', 'bunsu', 3));
 console.log('OK 段階を開ける条件');
 
-// --- 書き出し ---
-assert.equal(S.toLines([
-  { date: '2027-01-01', user: 'A', unit: 'bunsu', stage: 1, count: 5, first: 4, seconds: 93 },
-  { date: '2027-01-02', user: 'B', unit: 'bunsu', stage: 1, count: 5, first: 5, seconds: 60 },
-]), '2027-01-01,A,分数,1,5,4,93\n2027-01-02,B,分数,1,5,5,60');
-console.log('OK 書き出しの形');
+// --- 記録と書き出し ---
+// skill は、画面の名前や段階の番号が変わっても変えない
+assert.deepEqual(plain(bunsu.stages.map(x => x.skill)), ['math.frac.meaning', 'math.frac.mixed', 'math.frac.addsub_like']);
+assert.match(S.VERSION, /^\d+\.\d+\.\d+$/);
+{
+  const at = new Date(2026, 11, 28, 16, 30, 12);
+  assert.deepEqual(plain(S.stamp(at, () => 0xa3f9 / 0x10000)), { id: '20261228T163012-a3f9', date: '2026-12-28', time: '16:30' });
+  assert.deepEqual(plain(S.stamp(new Date(2027, 0, 2, 3, 4, 5), () => 0)), { id: '20270102T030405-0000', date: '2027-01-02', time: '03:04' });
+
+  // 問題と答えの文字
+  const q = (i, v) => bunsu.stages[i].plain(v);
+  assert.equal(q(0, { n: 3, d: 5 }), '3/5');
+  assert.equal(q(1, { to: 'mixed', n: 9, d: 4 }), '9/4');
+  assert.equal(q(1, { to: 'improper', w: 2, n: 1, d: 4 }), '2 1/4');
+  assert.equal(q(2, { op: '+', a: 7, b: 3, d: 8 }), '7/8+3/8');
+  assert.equal(q(2, { op: '-', a: 7, b: 3, d: 8 }), '7/8-3/8');
+  assert.equal(S.plain({ n: 0, d: 5 }), '0/5');
+  assert.equal(S.plain({ w: 0, n: 14, d: 16 }), '14/16');
+  assert.equal(S.plain({ w: 1, n: 6, d: 8 }), '1 6/8');
+  assert.equal(S.plain({ w: 0, n: 0, d: 1 }), '0');
+
+  // 決めた形と、項目の順番まで同じか
+  const now = { id: '20261228T163012-a3f9', date: '2026-12-28', time: '16:30', ver: '0.1.0', user: 'A', unit: 'bunsu', stage: 1, skill: 'math.frac.meaning', count: 5, first: 4, final: 5, seconds: 83, miss: [{ q: '3/5', a: '2/5' }] };
+  const line = '{"v":1,"id":"20261228T163012-a3f9","date":"2026-12-28","time":"16:30","child":"A","app":"sansu-app","ver":"0.1.0","skill":"math.frac.meaning","stage":"bunsu-1","count":5,"first":4,"final":5,"seconds":83,"miss":[{"q":"3/5","a":"2/5"}]}';
+  assert.equal(S.toLines([now]), line);
+  // 前の形の記録がまざっていても、1回1行。無い項目は空
+  const old = { date: '2026-12-27', user: 'B', unit: 'bunsu', stage: 2, count: 5, first: 3, seconds: 60 };
+  assert.equal(S.toLines([old, now]), '{"v":1,"id":"","date":"2026-12-27","time":"","child":"B","app":"sansu-app","ver":"","skill":"","stage":"bunsu-2","count":5,"first":3,"final":null,"seconds":60,"miss":[]}\n' + line);
+  assert.equal(S.toLines([]), '');
+  assert.equal(Object.keys(JSON.parse(S.toLines([{}]))).length, 14);
+}
+console.log('OK 記録と書き出しの形');

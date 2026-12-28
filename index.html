@@ -88,9 +88,10 @@
   .top h1 { font-size: 1.6em; line-height: 1.4; letter-spacing: .06em; }
   .who { display: inline-flex; align-items: center; gap: 10px; padding: 4px 16px 4px 6px; }
   .who b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--main); color: #fff; font-size: 1.2em; line-height: 1; }
-  .streak { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .streak strong { font-size: 1.3em; line-height: 1.6; }
-  .streak strong .num { font-size: 1.9em; color: var(--main); margin-right: .1em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .days { display: flex; align-items: center; justify-content: space-between; gap: 0 12px; flex-wrap: wrap; }
+  .days strong { font-size: 1.3em; line-height: 1.6; }
+  .days small { flex-basis: 100%; font-size: .85em; color: var(--sub); text-align: right; }
+  .days strong .num { font-size: 1.9em; color: var(--main); margin-right: .1em; line-height: 1; font-variant-numeric: tabular-nums; }
   .unit { display: flex; flex-direction: column; gap: 10px; }
   .unit h2 { font-size: 1.25em; line-height: 1.8; }
   .stage { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; min-height: 84px; padding: 10px 14px; }
@@ -174,7 +175,8 @@
   /* おわり */
   .end { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; text-align: center; }
   .end h1 { font-size: 3em; line-height: 1.4; letter-spacing: .12em; }
-  .end .streak { justify-content: center; }
+  .end .days { justify-content: center; }
+  .end .days small { text-align: center; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .two button { min-height: 72px; font-size: 1.1em; padding: 6px 8px; }
 
@@ -229,13 +231,20 @@ globalThis.Sansu = (() => {
     `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   const dayBefore = (key) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };
 
-  // つづいた日数。きょうかきのうまで続いていれば、その日数。とぎれていれば broken
-  const streak = (dates, today) => {
+  // total … やった日の数（減らない）。streak … きょうかきのうまで続いている日数（とぎれたら0）
+  const countDays = (dates, today) => {
     const set = new Set(dates);
     let day = set.has(today) ? today : dayBefore(today);
-    let days = 0;
-    while (set.has(day)) { days++; day = dayBefore(day); }
-    return { days, broken: days === 0 && set.size > 0 };
+    let streak = 0;
+    while (set.has(day)) { streak++; day = dayBefore(day); }
+    return { total: set.size, streak };
+  };
+
+  // 日数のふりがな（2日は「ふつか」）。それ以外は「日」に「にち」
+  const DAY_KANA = { 1: 'いちにち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
+  const daysText = (n) => {
+    const num = `<span class="num">${n}</span>`;
+    return DAY_KANA[n] ? `{${num}日|${DAY_KANA[n]}}` : `${num}{日|にち}`;
   };
 
   // --- 段階を開ける条件: 1回目の正解が4問以上の回が、2回続く ---
@@ -244,10 +253,24 @@ globalThis.Sansu = (() => {
   const isOpen = (results, user, unitId, stageNo) => stageNo === 1 ||
     passed(results.filter(r => r.user === user && r.unit === unitId && r.stage === stageNo - 1));
 
-  // --- 書き出し: 日付,AかB,単元,段階,問題数,1回目の正解数,かかった秒数 ---
-  const toLines = (results) => results.map(r =>
-    [r.date, r.user, (units.find(u => u.id === r.unit) || { name: r.unit }).name, r.stage, r.count, r.first, r.seconds].join(',')
-  ).join('\n');
+  // --- 記録 ---
+  const VERSION = '0.1.0';     // アプリの版。公開するたびに上げる
+  const FORMAT = 1;            // 書き出しの形の版（"v"）。形を変えたときだけ上げる
+  // 1回の始まりにつける番号と日時。例 { id: '20261228T163012-a3f9', date: '2026-12-28', time: '16:30' }
+  const stamp = (t = new Date(), rng = Math.random) => {
+    const two = (n) => String(n).padStart(2, '0'), date = dayKey(t);
+    const [h, m, s] = [t.getHours(), t.getMinutes(), t.getSeconds()].map(two);
+    return { id: `${date.replaceAll('-', '')}T${h}${m}${s}-${randInt(0, 0xffff, rng).toString(16).padStart(4, '0')}`, date, time: `${h}:${m}` };
+  };
+  // 答えを文字にする。{ n:3, d:5 } → 3/5、{ w:1, n:3, d:5 } → 1 3/5、整数だけ → 1
+  const plain = ({ w = 0, n, d }) => d === 1 && n === 0 ? String(w) : `${w ? `${w} ` : ''}${n}/${d}`;
+
+  // 書き出し: 1回を1行のJSONに。前の形の記録に無い項目は、空（文字は ""、数は null、miss は []）
+  const toLines = (results) => results.map(r => JSON.stringify({
+    v: FORMAT, id: r.id ?? '', date: r.date ?? '', time: r.time ?? '', child: r.user ?? '',
+    app: 'sansu-app', ver: r.ver ?? '', skill: r.skill ?? '', stage: r.unit && r.stage ? `${r.unit}-${r.stage}` : '',
+    count: r.count ?? null, first: r.first ?? null, final: r.final ?? null, seconds: r.seconds ?? null, miss: r.miss ?? [],
+  })).join('\n');
 
   // --- 単元の登録 ---
   const units = [];
@@ -259,7 +282,7 @@ globalThis.Sansu = (() => {
     .replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>')
     .replace(/\[(\d+)\/(\d+)\]/g, (_, n, d) => fracHTML(n, d));
 
-  return { Frac, randInt, shuffle, dayKey, streak, ROUND, PASS, passed, isOpen, toLines, units, addUnit, text };
+  return { Frac, randInt, shuffle, dayKey, countDays, daysText, ROUND, PASS, passed, isOpen, VERSION, stamp, plain, toLines, units, addUnit, text };
 })();
 </script>
 
@@ -421,8 +444,10 @@ Sansu.tapes = (host, d, cells, labels) => {
 <!-- ============================================================
      3. 単元「分数」
         段階の約束:
+          skill                何の力かを表すID。画面の名前や段階の番号が変わっても変えない
           make(rng)            問題を5問ぶん作る。中身は保存できる形（数と文字だけ）
           check(q, a)          正しければ true
+          plain(q)             問題を短い文字にする（記録の miss に入れる）。例 3/5、7/8+3/8
           hint(q, a)           1回目のあとに出す短いヒント
           explain(q)           答えを見せるときの文
           ask(q)               問題の文
@@ -459,6 +484,7 @@ Sansu.addUnit({
   title: '{分数|ぶんすう}',
   stages: [
     {
+      skill: 'math.frac.meaning',
       title: '{数直線|すうちょくせん}で さがそう',
       reveal: 'こたえは ここだよ',
       // 分母2〜8から5つえらび、それぞれ 0 より大きく 1 より小さい分数にする
@@ -466,6 +492,7 @@ Sansu.addUnit({
         return five(rng).map(d => ({ n: randInt(1, d - 1, rng), d }));
       },
       check: (q, a) => Frac.equal(q, a),
+      plain: Sansu.plain,
       hint(q, a) {
         if (a.n === q.n - 1) return '0は かぞえないよ。0の つぎの めもりが 1つめだよ。';
         if (a.n === q.d - q.n) return '0の ほうから かぞえてみよう。';
@@ -481,6 +508,7 @@ Sansu.addUnit({
       },
     },
     {
+      skill: 'math.frac.mixed',
       title: '{仮分数|かぶんすう}と {帯分数|たいぶんすう}',
       // to: 'mixed'    仮分数 n/d を帯分数に（ちょうど整数になるものは出さない）
       // to: 'improper' 帯分数 w と n/d を仮分数に
@@ -491,6 +519,7 @@ Sansu.addUnit({
           return kinds[i] === 'mixed' ? { to: 'mixed', n: w * d + n, d } : { to: 'improper', w, n, d };
         });
       },
+      plain: Sansu.plain,
       value: (q) => q.to === 'mixed' ? { n: q.n, d: q.d } : total(q),
       check(q, a) {
         if (!Frac.equal(this.value(q), total(a))) return false;
@@ -521,6 +550,7 @@ Sansu.addUnit({
       },
     },
     {
+      skill: 'math.frac.addsub_like',
       title: '{分数|ぶんすう}の たし{算|ざん}と ひき{算|ざん}',
       // a/d ＋ b/d か a/d − b/d。ひき算は a が b 以上（答えは0以上）
       make(rng = Math.random) {
@@ -537,6 +567,7 @@ Sansu.addUnit({
         return qs;
       },
       check: (q, a) => Frac.equal({ n: result(q), d: q.d }, total(a)),
+      plain: (q) => `${q.a}/${q.d}${q.op}${q.b}/${q.d}`,
       hint(q, a) {
         if (a.d !== q.d && a.n) return `{分母|ぶんぼ}は ${q.d}の まま。{分子|ぶんし}だけ ${q.op === '+' ? 'たそう' : 'ひこう'}。`;
         if (a.d === q.d && total(a).n === (q.op === '+' ? Math.abs(q.a - q.b) : q.a + q.b)) return q.op === '+' ? '＋の しるしだよ。たしてみよう。' : '−の しるしだよ。ひいてみよう。';
@@ -619,11 +650,10 @@ Sansu.store = (() => {
     window.scrollTo(0, 0);
   };
 
-  const streakHTML = () => {
+  const daysHTML = () => {
     const dates = store.get('results', []).filter(r => r.user === user).map(r => r.date);
-    const { days, broken } = Sansu.streak(dates, Sansu.dayKey());
-    const value = days ? `<span class="num">${days}</span>{日|にち}` : broken ? 'また1{日目|にちめ}から' : '1{日目|にちめ}から';
-    return T(`<section class="card streak"><span>つづいた {日数|にっすう}</span><strong>${value}</strong></section>`);
+    const { total, streak } = Sansu.countDays(dates, Sansu.dayKey());
+    return T(`<section class="card days"><span>ぜんぶで</span><strong>${Sansu.daysText(total)}</strong>${streak >= 2 ? `<small>${Sansu.daysText(streak)} つづいているよ</small>` : ''}</section>`);
   };
   const noticeHTML = () => store.failed
     ? T('<p class="card notice">この{画面|がめん}では、けっかを のこせないよ。おうちの {人|ひと}に みせてね。</p>') : '';
@@ -655,7 +685,7 @@ Sansu.store = (() => {
     };
     draw('home', T(`
       <header class="top"><h1>さんすう</h1><button class="who" id="who"><b>${user}</b>かえる</button></header>
-      ${noticeHTML()}${streakHTML()}
+      ${noticeHTML()}${daysHTML()}
       ${units.map(u => `<section class="unit"><h2>${u.title}</h2>${u.stages.map((s, i) => stageHTML(u, s, i)).join('')}</section>`).join('')}
       <footer class="foot"><button id="copy">けっかをコピー</button><p id="copied" role="status"></p></footer>`));
     $('#who').onclick = showChoose;
@@ -695,7 +725,10 @@ Sansu.store = (() => {
   function play(unit, stageNo) {
     const stage = unit.stages[stageNo - 1];
     const questions = stage.make();
-    let first = 0;
+    const begin = Sansu.stamp();                        // 日付は、始めた日で数える
+    const base = { ...begin, ver: Sansu.VERSION, user, unit: unit.id, stage: stageNo, skill: stage.skill };
+    const miss = [];
+    let first = 0, final = 0;
     clock.start();
     ask(0);
 
@@ -731,11 +764,13 @@ Sansu.store = (() => {
         tries++;
         if (stage.check(q, answer)) {
           if (tries === 1) first++;
+          final++;
           if (big) $('.maru').classList.add('on');
           finish(true);
           tell('good', 'せいかい！', stage.explain(q) + (stage.note ? stage.note(q, answer) : ''));
         } else if (tries === 1) {
-          store.add('misses', { date: Sansu.dayKey(), user, unit: unit.id, stage: stageNo, q, answer });
+          miss.push({ q: stage.plain(q), a: Sansu.plain(answer) });
+          store.add('misses', { ...base, q, answer });
           tell('', 'もう いちど やってみよう', stage.hint(q, answer));
           answer = null; go.disabled = true; work.clear();
         } else {
@@ -747,7 +782,7 @@ Sansu.store = (() => {
 
     function end() {
       const before = Sansu.isOpen(store.get('results', []), user, unit.id, stageNo + 1);
-      store.add('results', { date: Sansu.dayKey(), user, unit: unit.id, stage: stageNo, count: ROUND, first, seconds: clock.stop() });
+      store.add('results', { ...base, count: ROUND, first, final, seconds: clock.stop(), miss });
       const next = unit.stages[stageNo];
       const opened = next && !before && Sansu.isOpen(store.get('results', []), user, unit.id, stageNo + 1);
       draw('end', T(`
@@ -755,7 +790,7 @@ Sansu.store = (() => {
           <h1>おわり</h1>
           <p>${ROUND}もん、さいごまで できたね。</p>
           ${opened ? `<p class="card">${next.soon ? `つぎの {段階|だんかい}は いま つくっているよ。まっていてね。` : `{段階|だんかい}${stageNo + 1}が ひらいたよ！`}</p>` : ''}
-          ${noticeHTML()}${streakHTML()}
+          ${noticeHTML()}${daysHTML()}
           <div class="two"><button id="home">ホームへ</button><button id="again">もう1{回|かい}</button></div>
         </main>`));
       $('#home').onclick = showHome;
