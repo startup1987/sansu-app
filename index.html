@@ -119,6 +119,11 @@
   .counts dd { margin: 0; font-weight: 700; text-align: right; }
 
   /* もんだい */
+  .where { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 auto; }
+  .where small { font-size: .78em; line-height: 1.3; font-weight: 700; white-space: nowrap; }
+  .where ~ button, .top #quit { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+  .plan { text-align: center; font-weight: 700; line-height: 1.7; }
+  .plan small { font-weight: 500; }
   .dots { display: flex; gap: 8px; }
   .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--main); background: var(--card); }
   .dots i.done { background: var(--main); }
@@ -138,6 +143,11 @@
   .say .good strong { color: var(--maru); }
   .action { margin-top: auto; position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); }
   .action button { width: 100%; }
+  .action.may-stop { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+  .may-stop #stop { font-size: .85em; padding: 4px 12px; }
+  .action.rest { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .rest p { grid-column: 1 / -1; text-align: center; font-weight: 700; line-height: 1.6; }
+  .rest #stop { word-break: keep-all; min-height: 68px; padding: 4px 8px; font-size: 1.1em; line-height: 1.4; border-color: var(--main); color: var(--main); }
 
   /* 数直線 */
   .numline { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: pointer; border-radius: 12px; }
@@ -172,6 +182,43 @@
   .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 0 2px 6px; }
   .keys button { min-width: 48px; min-height: 52px; padding: 0; font-size: 1.35em; line-height: 1; }
   .keys button.word { font-size: 1em; }
+
+  /* わり算の文は、言葉のとちゅうで 行をかえない */
+  [data-unit="warizan"] :is(.ask, .say, .lines) { word-break: keep-all; overflow-wrap: anywhere; }
+
+  /* 言葉の中の わく（わり算） */
+  .count .boxes { flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 1.15em; font-weight: 700; padding: 2px 10px; }
+  .count .part { display: inline-flex; align-items: center; gap: 6px; }
+  .count .box { font-size: 1.35em; }
+  .count .locked { margin-left: 0; }
+  .count .locked .box { font-size: 1.6em; min-width: .8em; }
+
+  /* まとまりの図 */
+  .groups { display: block; width: 100%; height: auto; max-height: 190px; margin: 0 auto; }
+  .groups .item { font-size: 17px; text-anchor: middle; dominant-baseline: central; }
+  .groups .name { font-size: 17px; font-weight: 700; fill: var(--ink); dominant-baseline: central; }
+  .groups .pack { fill: #fffdf4; stroke: var(--ink); stroke-width: 1.5; }
+  .groups .pack.off { fill: #eef1f6; stroke: #8a97ae; stroke-dasharray: 4 3; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px; }
+  .pick button { display: flex; flex-direction: column; justify-content: center; padding: 8px; border-width: 3px; }
+  .pick button[aria-pressed="true"] { border-color: var(--main); background: #fff6d6; }
+  .pick button:disabled { color: var(--sub); cursor: default; transform: none; }
+  .pick .answer:disabled { color: var(--maru); }
+  .pick .cap { width: 100%; text-align: center; line-height: 1.5; }
+  .pick .cap:empty { display: none; }
+  .pick .art { width: 100%; }
+  .pick .maru { left: -3%; top: -3%; width: 106%; height: 106%; }
+
+  /* みほん */
+  .mihon .ask { margin-bottom: 8px; }
+  .lines { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .lines ol { margin: 0; padding-left: 1.4em; font-weight: 700; line-height: 1.8; }
+  .lines .animal { font-size: 2.2em; line-height: 1.2; }
+  .after { text-align: center; font-weight: 700; }
+  dialog.mihon { width: min(620px, calc(100vw - 24px)); padding: 14px; text-align: left; }
+  dialog.mihon p { font-size: 1.1em; margin-bottom: 8px; }
+  dialog.mihon button { width: 100%; margin-top: 12px; }
+  .end .animal { font-size: 5em; line-height: 1.2; }
 
   /* テープの図 */
   .tapes { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto 4px; }
@@ -211,6 +258,36 @@
     .eq .locked .box { width: auto; height: auto; }
     .keys { gap: 10px; max-width: 620px; margin: 0 auto; }
     .keys button { min-height: 68px; }
+    .groups { max-height: 300px; }
+    .rest #stop { min-height: 80px; }
+  }
+  /* スマホ。答えの説明まで、1つの画面に入れる */
+  @media (max-width: 699px) {
+    .count .boxes { font-size: 1em; gap: 4px 10px; padding: 2px 4px; }
+    .count .part { gap: 4px; }
+    .fig .groups { max-height: 120px; }
+    .pick.locked .groups { max-height: 92px; }
+    .pick.locked .cap { font-size: .85em; }
+    .pick.locked button { padding: 4px; }
+    [data-unit="warizan"] .done .ask { font-size: 1em; }
+    [data-unit="warizan"] .done .ask small, [data-unit="warizan"] .done .ask br { display: none; }
+    [data-unit="warizan"] .say .card { padding: 6px 12px; line-height: 1.65; }
+    [data-unit="warizan"] .top { gap: 8px; }
+    .mihon .groups { max-height: 130px; }
+    .lines { gap: 8px; margin-top: 6px; }
+    .lines ol { line-height: 1.7; }
+    .lines .animal { font-size: 1.8em; }
+  }
+  /* iPadを よこにしたとき */
+  @media (min-width: 700px) and (max-height: 850px) {
+    body { font-size: 19px; line-height: 1.7; }
+    #app { gap: 12px; }
+    button.primary, .rest #stop { min-height: 68px; }
+    .play { padding: 12px 16px; }
+    .say .card { line-height: 1.65; }
+    .eq { margin: 6px 0 10px; }
+    .count .box { height: 60px; }
+    .groups { max-height: 170px; }
   }
   @media (prefers-reduced-motion: reduce) { .maru.on path { animation: none; } }
 </style>
@@ -259,14 +336,25 @@ globalThis.Sansu = (() => {
     return DAY_KANA[n] ? `{${num}日|${DAY_KANA[n]}}` : `${num}{日|にち}`;
   };
 
+  // --- だれに何を見せるか。変えるのは、ここだけ ---
+  //   units      … ホームに出す単元。出さない単元の記録も、日数と書き出しには今までどおり入る
+  //   oneIsOkay  … 「いそがしい 日は 1もんでも いいよ」を出すか
+  const SHOW = {
+    A: { units: ['bunsu'], oneIsOkay: true },
+    B: { units: ['warizan'], oneIsOkay: false },
+  };
+
   // --- 段階を開ける条件: 1回目の正解が4問以上の回が、2回続く ---
+  // 途中で終えた回は、飛ばして数える（連続は切らない）
   const ROUND = 5, PASS = 4;
+  const fullRounds = (results, user, unitId, stageNo) => results.filter(r =>
+    r.user === user && r.unit === unitId && r.stage === stageNo && (r.count ?? ROUND) >= ROUND);
   const passed = (rounds) => rounds.some((r, i) => i > 0 && r.first >= PASS && rounds[i - 1].first >= PASS);
   const isOpen = (results, user, unitId, stageNo) => stageNo === 1 ||
-    passed(results.filter(r => r.user === user && r.unit === unitId && r.stage === stageNo - 1));
+    passed(fullRounds(results, user, unitId, stageNo - 1));
 
   // --- 記録 ---
-  const VERSION = '0.2.0';     // アプリの版。公開するたびに上げる
+  const VERSION = '0.3.0';     // アプリの版。公開するたびに上げる
   const FORMAT = 1;            // 書き出しの形の版（"v"）。形を変えたときだけ上げる
   // 1回の始まりにつける番号と日時。例 { id: '20261228T163012-a3f9', date: '2026-12-28', time: '16:30' }
   const stamp = (t = new Date(), rng = Math.random) => {
@@ -307,7 +395,7 @@ globalThis.Sansu = (() => {
     .replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>')
     .replace(/\[(\d+)\/(\d+)\]/g, (_, n, d) => fracHTML(n, d));
 
-  return { Frac, randInt, shuffle, dayKey, countDays, daysText, ROUND, PASS, passed, isOpen, VERSION, stamp, plain, toRecord, toLines, sendAddress, unsent, units, addUnit, text };
+  return { Frac, randInt, shuffle, dayKey, countDays, daysText, SHOW, ROUND, PASS, fullRounds, passed, isOpen, VERSION, stamp, plain, toRecord, toLines, sendAddress, unsent, units, addUnit, text };
 })();
 </script>
 
@@ -376,6 +464,12 @@ Sansu.numberLine = (host, d, onPick) => {
   };
 };
 
+// 数字のボタン。next … つぎの わくへ うつるボタンを付けるか
+Sansu.keysHTML = (next) => `<div class="keys">
+      ${[1, 2, 3, 4, 5].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button class="word" data-key="del">けす</button>
+      ${[6, 7, 8, 9, 0].map(k => `<button data-key="${k}">${k}</button>`).join('')}${next ? '<button data-key="next" aria-label="つぎの わくへ">→</button>' : ''}
+    </div>`;
+
 // 数字を入れる わく（帯分数か分数）と、数字のボタン
 //   left  … 左がわの式（HTML）
 //   whole … 整数の わく。'need' いる / 'free' からでもよい / 'none' なし
@@ -390,10 +484,7 @@ Sansu.numberBoxes = (host, { left, whole, onChange }) => {
   host.innerHTML = `
     <div class="eq"><div class="left">${left}<span class="op">＝</span></div>
       <div class="boxes maru-here">${whole === 'none' ? '' : box('w')}<div class="stack">${box('n')}<hr>${box('d')}</div></div></div>
-    <div class="fig"><div class="keys">
-      ${[1, 2, 3, 4, 5].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button class="word" data-key="del">けす</button>
-      ${[6, 7, 8, 9, 0].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button data-key="next" aria-label="つぎの わくへ">→</button>
-    </div></div>`;
+    <div class="fig">${Sansu.keysHTML(true)}</div>`;
 
   const paint = () => host.querySelectorAll('.box').forEach(b => {
     const k = b.dataset.box;
@@ -464,6 +555,81 @@ Sansu.tapes = (host, d, cells, labels) => {
   }
   host.innerHTML = `<svg class="tapes" viewBox="0 0 360 ${TOP + rows * STEP}" aria-hidden="true">${s}</svg>`;
 };
+
+// 文の中の わくに、整数を入れる（「○ふくろ あまり ○こ」など）
+//   parts … わくの前後の言葉。[{ before, after, name }]
+//   onChange(list) … 全部入ったら数の配列、そろわなければ null
+//   戻り値の lock(right) は、ボタンを消して図の場所を返す。right（数の配列）があれば、わくに正しい答えを出す
+Sansu.countBoxes = (host, parts, onChange) => {
+  const value = parts.map(() => '');
+  let now = 0, locked = false;
+  host.innerHTML = `
+    <div class="eq count"><div class="boxes maru-here">${parts.map((x, i) =>
+      `<span class="part">${Sansu.text(x.before)}<button class="box" data-box="${i}"></button>${Sansu.text(x.after)}</span>`).join('')}</div></div>
+    <div class="fig">${Sansu.keysHTML(parts.length > 1)}</div>`;
+  const boxes = [...host.querySelectorAll('.box')];
+  const paint = () => boxes.forEach((b, i) => {
+    b.textContent = value[i];
+    b.classList.toggle('now', i === now && !locked);
+    b.setAttribute('aria-label', `${parts[i].name} ${value[i] || 'からっぽ'}`);
+  });
+  boxes.forEach((b, i) => b.onclick = () => { if (!locked) { now = i; paint(); } });
+  host.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+    const key = b.dataset.key;
+    if (key === 'next') now = (now + 1) % parts.length;
+    else {
+      if (key === 'del') value[now] = value[now].slice(0, -1);
+      else if (value[now] === '0') value[now] = key;
+      else if (value[now].length < 2) value[now] += key;
+      onChange(value.every(v => v !== '') ? value.map(Number) : null);
+    }
+    paint();
+  });
+  paint();
+  return {
+    clear() { now = 0; paint(); },
+    lock(right) {
+      locked = true;
+      if (right) right.forEach((n, i) => { value[i] = String(n); });
+      paint();
+      const area = host.querySelector('.boxes');
+      area.classList.add('locked');
+      if (right) area.classList.add('shown');
+      boxes.forEach(b => { b.disabled = true; });
+      return host.querySelector('.fig');
+    },
+  };
+};
+
+// 同じ数ずつの まとまりの図（SVGの文字）。each こずつ groups つ。left … あまりの数
+//   small … 2つならべて えらぶとき。まとまりの大きさと ならべ方を いつも同じにする
+Sansu.groupsHTML = ({ each, groups, left = 0, icon, small = false }) => {
+  const C = 22, PAD = 4, GAP = 6;
+  const inner = (n) => n <= 3 ? n : n === 4 ? 2 : 3;
+  const cols = small ? 2 : groups <= 4 ? groups : groups <= 6 ? 3 : 5;
+  const bw = (small ? 3 : Math.max(2, inner(each))) * C + PAD * 2, bh = Math.ceil(each / inner(each)) * C + PAD * 2;
+  const rows = Math.ceil(groups / cols);
+  const leftW = 58 + left * C + PAD * 2;
+  const W = Math.max(cols * bw + (cols - 1) * GAP, left ? leftW : 0) + 4;
+  const main = rows * bh + (rows - 1) * GAP, H = main + (left ? GAP + C + PAD * 2 : 0) + 4;
+  const item = (x, y) => `<text class="item" x="${x + C / 2}" y="${y + C / 2}">${icon}</text>`;
+  let s = '';
+  for (let g = 0; g < groups; g++) {
+    const row = Math.floor(g / cols), inRow = Math.min(cols, groups - row * cols);
+    const x = (W - inRow * bw - (inRow - 1) * GAP) / 2 + (g % cols) * (bw + GAP), y = 2 + row * (bh + GAP);
+    s += `<rect class="pack" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="9"/>`;
+    for (let i = 0; i < each; i++) {
+      const ic = inner(each);
+      s += item(x + (bw - ic * C) / 2 + (i % ic) * C, y + PAD + Math.floor(i / ic) * C);
+    }
+  }
+  if (left) {
+    const x = (W - leftW) / 2, y = 2 + main + GAP;
+    s += `<text class="name" x="${x}" y="${y + PAD + C / 2}">あまり</text><rect class="pack off" x="${x + 58}" y="${y}" width="${left * C + PAD * 2}" height="${C + PAD * 2}" rx="9"/>`;
+    for (let i = 0; i < left; i++) s += item(x + 58 + PAD + i * C, y + PAD);
+  }
+  return `<svg class="groups" viewBox="0 0 ${W} ${H}" style="max-width:${Math.round(W * 1.5)}px" role="img" aria-label="${each}こずつ ${groups}つ${left ? `、あまり ${left}こ` : ''}の え">${s}</svg>`;
+};
 </script>
 
 <!-- ============================================================
@@ -476,10 +642,14 @@ Sansu.tapes = (host, d, cells, labels) => {
           hint(q, a)           1回目のあとに出す短いヒント
           explain(q)           答えを見せるときの文
           ask(q)               問題の文
+          plainAnswer(a)       答えを短い文字にする（記録の miss に入れる）。なければ分数の書き方（Sansu.plain）
+          steps(q)             2回目もまちがえたときの説明。みほんと同じ順番の3行。なければ explain を出す
+          mihon                みほん { q, lines, figure }。5問の前に見せる。なければ出さない
           note(q, a)           正解のときに足す文（約分など）。なくてもよい
           mount(host, q, set)  答える場所を作る。答えが決まったら set(a)、まだなら set(null) をよぶ。
                                clear() と finish(right) を返す。
                                finish は、さわれなくして図で答えを見せる。right は正解できたか
+        単元に animals: true があれば、「おわり」と みほんに 動物を出す
      ============================================================ -->
 <script id="unit-bunsu">
 (() => {
@@ -623,7 +793,169 @@ Sansu.addUnit({
 </script>
 
 <!-- ============================================================
-     4. 保存。キーはかならず「sansu-」で始める。ほかのキーは読まない・消さない
+     4. 単元「わり算」
+        問題 q は { form, item, n, d, k }。n÷d＝k（あまりは n − d×k）
+          form 'share' … d人で分ける。1人 kこ
+          form 'bag'   … 1ふくろに dこずつ。kふくろ
+     ============================================================ -->
+<script id="unit-warizan">
+(() => {
+const { randInt, shuffle, ROUND } = Sansu;
+
+// 品物。替えるときは、ここだけ直す（みほんは、はじめの2つを使う）
+const GOODS = [
+  { name: 'あめ', icon: '🍬' },
+  { name: 'クッキー', icon: '🍪' },
+  { name: 'いちご', icon: '🍓' },
+];
+const icon = (q) => (GOODS.find(g => g.name === q.item) || GOODS[0]).icon;
+
+const KANA = { 1: 'ひとり', 2: 'ふたり', 3: 'さんにん', 4: 'よにん', 5: 'ごにん', 6: 'ろくにん', 7: 'しちにん', 8: 'はちにん', 9: 'きゅうにん' };
+const people = (n) => `{${n}人|${KANA[n]}}`;
+const share = (q) => q.form === 'share';
+const left = (q) => q.n - q.d * q.k;
+
+const askText = (q) => share(q)
+  ? `${q.item}が ${q.n}こ。${people(q.d)}で {同|おな}じ {数|かず}ずつ {分|わ}けると、${people(1)} {何|なん}こ？`
+  : `${q.item}が ${q.n}こ。1ふくろに ${q.d}こずつ {入|い}れると、{何|なん}ふくろ？`;
+
+// 5問ぶん作る。pick() が { d, k, n } を1つ出す。同じ式と、みほんの式は出さない。数の小さい順にならべる
+const five = (rng, mihon, forms, pick) => {
+  const used = new Set([`${mihon.n}/${mihon.d}`]), list = [];
+  while (list.length < ROUND) {
+    const x = pick(), key = `${x.n}/${x.d}`;
+    if (!used.has(key)) { used.add(key); list.push(x); }
+  }
+  return list.map((x, i) => ({ form: forms[i], item: GOODS[randInt(0, GOODS.length - 1, rng)].name, ...x }))
+    .sort((a, b) => a.n - b.n || a.d - b.d);
+};
+const bothForms = (rng) => shuffle(['share', 'share', 'bag', 'bag', rng() < .5 ? 'share' : 'bag'], rng);
+
+// 絵: share は kこずつ dつ、bag は dこずつ kつ
+const picture = (q) => share(q) ? { each: q.k, groups: q.d } : { each: q.d, groups: q.k };
+const figure = (q) => Sansu.groupsHTML({ ...picture(q), left: left(q), icon: icon(q) });
+
+const TWELVE = { form: 'share', item: GOODS[0].name, n: 12, d: 3, k: 4 };
+const FOURTEEN = { form: 'bag', item: GOODS[1].name, n: 14, d: 4, k: 3 };
+
+const steps1 = (q, check) => [
+  `${q.d}の だんで ${q.n}に なるのは ${q.d}×${q.k}`,
+  `${q.n}÷${q.d}＝${q.k}${check ? `。${check}` : ''}`,
+  share(q) ? `${people(1)} ${q.k}こ` : `${q.k}ふくろ`,
+];
+const checkText = (q) => `${q.d}×${q.k}＝${q.n}で たしかめられるよ`;
+const steps2 = (q) => {
+  const { each, groups } = picture(q), end = `${each}こずつ ${groups}つの えだね`;
+  return share(q)
+    ? [`${people(q.d)}だから、まとまりは ${groups}つ`, `1つの まとまりは ${each}こ`, end]
+    : [`1ふくろに ${q.d}こだから、1つの まとまりは ${each}こ`, `まとまりは ${groups}つ`, end];
+};
+
+Sansu.addUnit({
+  id: 'warizan',
+  name: 'わり算',
+  title: 'わり{算|ざん}',
+  animals: true,
+  stages: [
+    {
+      skill: 'math.div.meaning',
+      title: 'おなじ {数|かず}ずつ わけよう',
+      mihon: { q: TWELVE, lines: steps1(TWELVE), figure: () => figure(TWELVE) },
+      make: (rng = Math.random) => five(rng, TWELVE, bothForms(rng), () => {
+        const d = randInt(2, 9, rng), k = randInt(2, 9, rng);
+        return { n: d * k, d, k };
+      }),
+      check: (q, a) => a.n * q.d === q.n,
+      plain: (q) => `${q.n}÷${q.d}`,
+      plainAnswer: (a) => String(a.n),
+      hint: (q) => `${q.d}の だんの {九九|くく}で、${q.n}に なるのは どれかな？`,
+      explain: (q) => `${q.n}÷${q.d}＝${q.k}。${checkText(q)}`,
+      steps: (q) => steps1(q, checkText(q)),
+      ask: askText,
+      mount(host, q, set) {
+        const part = share(q) ? { before: people(1), after: 'こ', name: 'なんこ' } : { before: '', after: 'ふくろ', name: 'なんふくろ' };
+        const boxes = Sansu.countBoxes(host, [part], (v) => set(v && { n: v[0] }));
+        return { clear: boxes.clear, finish(right) { boxes.lock(right ? null : [q.k]).innerHTML = figure(q); } };
+      },
+    },
+    {
+      skill: 'math.div.meaning',
+      title: 'どっちの えかな？',
+      mihon: { q: TWELVE, lines: steps2(TWELVE), figure: () => figure(TWELVE) },
+      // 割る数と答えは同じ数にしない（2つの絵が同じになるため）。right … 正しい絵が 左(0)か右(1)か
+      make: (rng = Math.random) => five(rng, TWELVE, bothForms(rng), () => {
+        const d = randInt(2, 6, rng), k = (d - 2 + randInt(1, 4, rng)) % 5 + 2;
+        return { n: d * k, d, k, right: randInt(0, 1, rng) };
+      }),
+      check(q, a) { const p = picture(q); return a.each === p.each && a.groups === p.groups; },
+      plain: (q) => `${q.n}÷${q.d} ${share(q) ? 'ひとりぶん' : 'なんふくろ'}`,
+      plainAnswer: (a) => `${a.each}こずつ${a.groups}つ`,
+      hint: (q) => share(q) ? `${people(q.d)}だから、まとまりは ${q.d}つだよ。` : `1ふくろに ${q.d}こずつだよ。`,
+      explain: (q) => `${steps2(q)[2]}。`,
+      steps: steps2,
+      ask: (q) => `${askText(q)}<br><small>あう えは どっちかな？</small>`,
+      mount(host, q, set) {
+        const yes = picture(q), no = { each: yes.groups, groups: yes.each };
+        const two = q.right ? [no, yes] : [yes, no];
+        host.innerHTML = `<div class="pick">${two.map((x, i) =>
+          `<button data-pic="${i}" aria-pressed="false"><span class="art${x === yes ? ' maru-here' : ''}">${Sansu.groupsHTML({ ...x, icon: icon(q), small: true })}</span><span class="cap"></span></button>`).join('')}</div>`;
+        const pics = [...host.querySelectorAll('[data-pic]')];
+        const choose = (i) => pics.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+        pics.forEach((b, i) => b.onclick = () => { choose(i); set({ ...two[i] }); });
+        return {
+          clear() { choose(-1); },
+          finish() {
+            host.firstElementChild.classList.add('locked');
+            pics.forEach((b, i) => {
+              b.disabled = true;
+              b.classList.toggle('answer', two[i] === yes);
+              b.querySelector('.cap').textContent = `${two[i].each}こずつ ${two[i].groups}つ`;
+            });
+          },
+        };
+      },
+    },
+    {
+      skill: 'math.div.remainder',
+      title: 'あまりの ある わり{算|ざん}',
+      mihon: {
+        q: FOURTEEN, figure: () => figure(FOURTEEN),
+        lines: ['4の だんで 14に いちばん {近|ちか}いのは 4×3＝12', '14−12＝2', '3ふくろ できて、あまり 2こ'],
+      },
+      make: (rng = Math.random) => five(rng, FOURTEEN, Array(ROUND).fill('bag'), () => {
+        const d = randInt(2, 9, rng), k = randInt(2, 9, rng);
+        return { n: d * k + randInt(1, d - 1, rng), d, k };
+      }),
+      check: (q, a) => a.bags === q.k && a.left === left(q),
+      plain: (q) => `${q.n}÷${q.d}`,
+      plainAnswer: (a) => `${a.bags}あまり${a.left}`,
+      // 「もう1ふくろ できるよ」は、本当に ふくろが足りないときだけ言う
+      hint(q, a) {
+        if (a.bags === q.k) return `ふくろの {数|かず}は あっているよ。${q.d}×${q.k}＝${q.d * q.k}。${q.n}から ひいてみよう。`;
+        if (a.left >= q.d && a.bags < q.k) return 'まだ もう1ふくろ できるよ。';
+        return `${q.d}の だんで、${q.n}より {小|ちい}さくて いちばん {近|ちか}い {数|かず}を さがそう。`;
+      },
+      explain: (q) => `${q.k}ふくろ できて、あまり ${left(q)}こ。${q.d}×${q.k}＋${left(q)}＝${q.n}で たしかめられるよ`,
+      // 15÷4 のように、上の数（16）のほうが近いことがあるので、「より 小さくて」を付ける
+      steps: (q) => [
+        `${q.d}の だんで ${q.n}より {小|ちい}さくて いちばん {近|ちか}いのは ${q.d}×${q.k}＝${q.d * q.k}`,
+        `${q.n}−${q.d * q.k}＝${left(q)}`,
+        `${q.k}ふくろ できて、あまり ${left(q)}こ`,
+      ],
+      ask: (q) => `${q.item}が ${q.n}こ。1ふくろに ${q.d}こずつ {入|い}れると、{何|なん}ふくろ できて、{何|なん}こ あまる？`,
+      mount(host, q, set) {
+        const boxes = Sansu.countBoxes(host, [{ before: '', after: 'ふくろ', name: 'なんふくろ' }, { before: 'あまり', after: 'こ', name: 'あまり' }],
+          (v) => set(v && { bags: v[0], left: v[1] }));
+        return { clear: boxes.clear, finish(right) { boxes.lock(right ? null : [q.k, left(q)]).innerHTML = figure(q); } };
+      },
+    },
+  ],
+});
+})();
+</script>
+
+<!-- ============================================================
+     5. 保存。キーはかならず「sansu-」で始める。ほかのキーは読まない・消さない
           sansu-user     さいごに選んだ A か B
           sansu-results  1回ごとの結果（日数と段階は、ここから毎回計算する）
           sansu-misses   1回目でまちがえた問題（あとで復習に使う）
@@ -661,7 +993,7 @@ Sansu.store = (() => {
 </script>
 
 <!-- ============================================================
-     5. 結果を送る。送り先は、親が端末に設定したアドレスだけ
+     6. 結果を送る。送り先は、親が端末に設定したアドレスだけ
         ・印（sent / refused）を付けるのは、返事を読めたときだけ。付かなければ、次の機会にまた送る
         ・同じ id を何度送っても、受け取り側は1回しか足さない
         ・Content-Type のほかにヘッダーを足さない（OPTIONS の通信が出て、受け取り側で止まる）
@@ -759,7 +1091,7 @@ Sansu.sender = (() => {
 </script>
 
 <!-- ============================================================
-     6. 画面
+     7. 画面
      ============================================================ -->
 <script id="screens">
 (() => {
@@ -769,9 +1101,20 @@ Sansu.sender = (() => {
   let user = store.get('user', null);
   if (user !== 'A' && user !== 'B') user = null;
   let screen = '';
+  const REST_AFTER = 5 * 60 * 1000;                     // これだけたったら、「ここまで」を大きく出す
+  const AUTO_MIHON = 2;                                 // 5問の前に みほんを出すのは、この回数まで
 
-  const draw = (name, html) => {
+  // 動物。わり算の回ごとに、順番に変える（正解の数とは関係ない）
+  const ANIMALS = [['🐰', 'うさぎ'], ['🐱', 'ねこ'], ['🐶', 'いぬ'], ['🐘', 'ぞう'], ['🦊', 'きつね'], ['🐑', 'ひつじ'], ['🐹', 'ハムスター']];
+  const animalHTML = (unit) => {
+    if (!unit.animals) return '';
+    const [face, name] = ANIMALS[store.get('results', []).filter(r => r.user === user && r.unit === unit.id).length % ANIMALS.length];
+    return `<span class="animal" role="img" aria-label="${name}">${face}</span>`;
+  };
+
+  const draw = (name, html, unit) => {
     screen = name;
+    app.dataset.unit = unit ? unit.id : '';
     if (user) document.body.dataset.user = user;
     app.innerHTML = html;
     window.scrollTo(0, 0);
@@ -826,14 +1169,15 @@ Sansu.sender = (() => {
     draw('home', T(`
       <header class="top"><h1>さんすう</h1><button class="who" id="who"><b>${user}</b>かえる</button></header>
       ${noticeHTML()}${daysHTML()}${markHTML()}
-      ${units.map(u => `<section class="unit"><h2>${u.title}</h2>${u.stages.map((s, i) => stageHTML(u, s, i)).join('')}</section>`).join('')}
+      <p class="plan">1かい ${ROUND}もん。${ROUND}もんで おわり${Sansu.SHOW[user].oneIsOkay ? '<br><small>いそがしい {日|ひ}は 1もんでも いいよ</small>' : ''}</p>
+      ${Sansu.SHOW[user].units.map(id => units.find(u => u.id === id)).map(u => `<section class="unit"><h2>${u.title}</h2>${u.stages.map((s, i) => stageHTML(u, s, i)).join('')}</section>`).join('')}
       <footer class="foot"><button id="copy">けっかをコピー</button><p id="copied" role="status"></p>
         <button class="quiet" id="parent">おうちの {人|ひと}へ</button></footer>`));
     $('#parent').onclick = () => showParent();
     $('#who').onclick = showChoose;
     $('#copy').onclick = copyResults;
     app.querySelectorAll('.stage').forEach(b => b.onclick = () =>
-      play(units.find(u => u.id === b.dataset.unit), Number(b.dataset.stage)));
+      start(units.find(u => u.id === b.dataset.unit), Number(b.dataset.stage)));
   }
 
   async function copyResults() {
@@ -893,8 +1237,24 @@ Sansu.sender = (() => {
     start() { this.ms = 0; this.from = performance.now(); },
     pause() { if (this.from !== null) { this.ms += performance.now() - this.from; this.from = null; } },
     resume() { if (this.from === null) this.from = performance.now(); },
+    now() { return this.ms + (this.from === null ? 0 : performance.now() - this.from); },
     stop() { this.pause(); return Math.max(1, Math.round(this.ms / 1000)); },
   };
+
+  // --- みほん。その段階を2回終えるまでは、5問の前に出す ---
+  const mihonHTML = (unit, { ask, mihon }) => `
+    <p class="ask">${ask(mihon.q)}</p>${mihon.figure()}
+    <div class="lines">${animalHTML(unit)}<ol>${mihon.lines.map(l => `<li>${l}</li>`).join('')}</ol></div>`;
+  function start(unit, stageNo) {
+    const stage = unit.stages[stageNo - 1];
+    if (!stage.mihon || Sansu.fullRounds(store.get('results', []), user, unit.id, stageNo).length >= AUTO_MIHON) return play(unit, stageNo);
+    draw('mihon', T(`
+      <header class="top"><h1>みほん</h1><button id="back">もどる</button></header>
+      <main class="card mihon">${mihonHTML(unit, stage)}</main>
+      <div class="action"><p class="after">この あと ${ROUND}もん</p><button class="primary" id="try-it">やってみる</button></div>`), unit);
+    $('#back').onclick = showHome;
+    $('#try-it').onclick = () => play(unit, stageNo);
+  }
 
   // --- 5問 ---
   function play(unit, stageNo) {
@@ -903,20 +1263,23 @@ Sansu.sender = (() => {
     const begin = Sansu.stamp();                        // 日付は、始めた日で数える
     const base = { ...begin, ver: Sansu.VERSION, user, unit: unit.id, stage: stageNo, skill: stage.skill };
     const miss = [];
-    let first = 0, final = 0;
+    let count = 0, first = 0, final = 0;                // どれも、終えた問題の分だけ
     clock.start();
     ask(0);
 
     function ask(i) {
       const q = questions[i];
-      let answer = null, tries = 0, done = false, quietUntil = 0;
+      let answer = null, tries = 0, done = false, quietUntil = 0, wrong = null;
       draw('play', T(`
         <header class="top"><button id="quit">やめる</button>
-          <div class="dots" role="img" aria-label="${ROUND}もんの うち ${i + 1}もんめ">${questions.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}</div></header>
+          <div class="where"><div class="dots" aria-hidden="true">${questions.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}</div>
+            <small>${ROUND}もんの うち ${i + 1}もんめ</small></div>
+          ${stage.mihon ? '<button id="see">みほん</button>' : ''}</header>
         <main class="card play"><p class="ask">${stage.ask(q)}</p><div id="work"></div></main>
         <div class="say" role="status"></div>
         <div class="action"><button class="primary" id="go" disabled>こたえる</button></div>
-        <dialog id="ask-quit"><p>ここで やめる？</p><div class="two"><button id="stay">つづける</button><button id="leave">やめる</button></div></dialog>`));
+        <dialog id="ask-quit"><p>ここで やめる？</p><div class="two"><button id="stay">つづける</button><button id="leave">やめる</button></div></dialog>
+        ${stage.mihon ? `<dialog id="mihon" class="mihon">${mihonHTML(unit, stage)}<button id="close">とじる</button></dialog>` : ''}`), unit);
 
       const go = $('#go'), say = $('.say'), quit = $('#ask-quit');
       const work = stage.mount($('#work'), q, (a) => { answer = a; go.disabled = a === null; });
@@ -925,12 +1288,29 @@ Sansu.sender = (() => {
       const tell = (cls, head, body) => { say.innerHTML = T(`<div class="card ${cls}"><strong>${head}</strong><br>${body}</div>`); };
       $('#quit').onclick = () => quit.showModal();
       $('#stay').onclick = () => quit.close();
-      $('#leave').onclick = showHome;
+      $('#leave').onclick = () => count ? end() : showHome();   // 1問も終えていなければ、何も残さない
+      if (stage.mihon) {
+        $('#see').onclick = () => { $('#mihon').showModal(); $('#mihon').scrollTop = 0; };
+        $('#close').onclick = () => $('#mihon').close();
+      }
 
       const finish = (right) => {
         done = true;
+        count++;
+        if (right) final++;
+        if (right && !wrong) first++;
+        if (wrong) miss.push(wrong);
+        $('.play').classList.add('done');
         work.finish(right);
         go.textContent = 'つぎへ'; go.disabled = false;
+        if (i + 1 < questions.length) offerStop();
+      };
+      // 1問終えるごとに、ここで終わってもよいことを見せる
+      const offerStop = () => {
+        const rest = clock.now() >= REST_AFTER, action = $('.action');
+        action.classList.add(rest ? 'rest' : 'may-stop');
+        go.insertAdjacentHTML('beforebegin', `${rest ? '<p>ここで おわって だいじょうぶ</p>' : ''}<button id="stop">きょうは ここまで</button>`);
+        $('#stop').onclick = () => { if (performance.now() >= quietUntil) end(); };
       };
       go.onclick = () => {
         if (performance.now() < quietUntil) return;      // 2度おしで、文を読まずに進まないように
@@ -938,38 +1318,38 @@ Sansu.sender = (() => {
         if (done) return i + 1 < questions.length ? ask(i + 1) : end();
         tries++;
         if (stage.check(q, answer)) {
-          if (tries === 1) first++;
-          final++;
           if (big) $('.maru').classList.add('on');
           finish(true);
           tell('good', 'せいかい！', stage.explain(q) + (stage.note ? stage.note(q, answer) : ''));
         } else if (tries === 1) {
-          miss.push({ q: stage.plain(q), a: Sansu.plain(answer) });
+          wrong = { q: stage.plain(q), a: (stage.plainAnswer || Sansu.plain)(answer) };
           store.add('misses', { ...base, q, answer });
           tell('', 'もう いちど やってみよう', stage.hint(q, answer));
           answer = null; go.disabled = true; work.clear();
         } else {
           finish(false);
-          tell('', stage.reveal || 'こたえは こうなるよ', stage.explain(q));
+          tell('', stage.reveal || 'こたえは こうなるよ', stage.steps ? stage.steps(q).join('<br>') : stage.explain(q));
         }
       };
     }
 
     function end() {
       const before = Sansu.isOpen(store.get('results', []), user, unit.id, stageNo + 1);
-      store.add('results', { ...base, count: ROUND, first, final, seconds: clock.stop(), miss });
+      const animal = animalHTML(unit);                  // みほんと同じ動物
+      store.add('results', { ...base, count, first, final, seconds: clock.stop(), miss });
       const next = unit.stages[stageNo];
       const opened = next && !before && Sansu.isOpen(store.get('results', []), user, unit.id, stageNo + 1);
       draw('end', T(`
         <main class="end">
           <h1>おわり</h1>
-          <p>${ROUND}もん、さいごまで できたね。</p>
+          ${animal}
+          <p>${count < ROUND ? `きょうは ${count}もん できたね` : `${ROUND}もん、さいごまで できたね。`}</p>
           ${opened ? `<p class="card">${next.soon ? `つぎの {段階|だんかい}は いま つくっているよ。まっていてね。` : `{段階|だんかい}${stageNo + 1}が ひらいたよ！`}</p>` : ''}
           ${noticeHTML()}${daysHTML()}${markHTML()}
           <div class="two"><button id="home">ホームへ</button><button id="again">もう1{回|かい}</button></div>
         </main>`));
       $('#home').onclick = showHome;
-      $('#again').onclick = () => play(unit, stageNo);
+      $('#again').onclick = () => start(unit, stageNo);
       sender.flush();
     }
   }
