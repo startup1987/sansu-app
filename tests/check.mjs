@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const ctx = vm.createContext({});
 for (const [, id, code] of html.matchAll(/<script id="([^"]+)">([\s\S]*?)<\/script>/g)) {
-  if (id === 'core' || id.startsWith('unit-')) vm.runInContext(code, ctx, { filename: id });
+  if (id === 'core' || id === 'figures' || id.startsWith('unit-')) vm.runInContext(code, ctx, { filename: id });
 }
 const S = ctx.Sansu;
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -128,6 +128,83 @@ const tryAll = (stage, q, right) => {
   console.log('OK 約分の表示');
 }
 
+// --- わり算: 段階ごとに1000回分（5000問）。答えは、かけ算もわり算も使わず、1つずつ分けて出しなおす ---
+{
+  const warizan = S.units.find(u => u.id === 'warizan');
+  assert.deepEqual(plain(warizan.stages.map(x => x.skill)), ['math.div.meaning', 'math.div.meaning', 'math.div.remainder']);
+  const deal = (n, d) => { let k = 0; while (n >= d) { n -= d; k++; } return { k, rest: n }; };
+  const KANA = { 1: 'ひとり', 2: 'ふたり', 3: 'さんにん', 4: 'よにん', 5: 'ごにん', 6: 'ろくにん', 7: 'しちにん', 8: 'はちにん', 9: 'きゅうにん' };
+  const kana = (t) => { for (const [, n, y] of t.matchAll(/\{(\d+)人\|([^}]+)\}/g)) assert.equal(y, KANA[n]); };
+  const fine = (...texts) => { for (const t of texts) { assert.ok(t && !wrongBannedOrBare(t) && !/undefined|NaN/.test(t), t); kana(t); } };
+  const range = [[2, 9], [2, 6], [2, 9]];
+  warizan.stages.forEach((stage, i) => {
+    const seen = new Set(), forms = { share: 0, bag: 0 }, right = [0, 0], items = new Set();
+    for (let round = 0; round < 1000; round++) {
+      const qs = plain(stage.make());
+      assert.equal(qs.length, 5);
+      assert.equal(new Set(qs.map(q => `${q.n}/${q.d}`)).size, 5, '同じ回に同じ問題が出ない');
+      assert.deepEqual(qs.map(q => q.n), qs.map(q => q.n).sort((a, b) => a - b), '数の小さい順');
+      if (i < 2) assert.ok(['share', 'bag'].every(f => qs.filter(q => q.form === f).length >= 2), '2つの形をまぜる');
+      for (const q of qs) {
+        const { k, rest } = deal(q.n, q.d), [min, max] = range[i], m = stage.mihon.q;
+        assert.ok(!(q.n === m.n && q.d === m.d), 'みほんの問題は出さない');
+        assert.ok(q.d >= min && q.d <= max && k >= min && k <= max && q.k === k, JSON.stringify(q));
+        i === 2 ? assert.ok(rest >= 1 && rest < q.d) : assert.equal(rest, 0);
+        seen.add(`${q.n}/${q.d}`); forms[q.form]++; items.add(q.item);
+        const ask = stage.ask(q), steps = stage.steps(q);
+        assert.equal(steps.length, 3);
+        fine(ask, stage.explain(q), ...steps);
+        assert.ok(ask.includes(`${q.item}が ${q.n}こ`));
+        if (i === 0) {
+          for (let n = 0; n <= 99; n++) assert.equal(stage.check(q, { n }), n === k);
+          fine(stage.hint(q, { n: 0 }));
+          assert.equal(steps[1], `${q.n}÷${q.d}＝${k}。${q.d}×${k}＝${q.n}で たしかめられるよ`);
+        } else if (i === 1) {
+          assert.notEqual(q.d, k);
+          right[q.right]++;
+          // 分ける文は「kこずつ dつ」、ふくろの文は「dこずつ kつ」だけが正しい
+          const yes = q.form === 'share' ? [k, q.d] : [q.d, k];
+          assert.ok(stage.check(q, { each: yes[0], groups: yes[1] }) && !stage.check(q, { each: yes[1], groups: yes[0] }));
+          assert.equal(steps[2], `${yes[0]}こずつ ${yes[1]}つの えだね`);
+          fine(stage.hint(q));
+        } else {
+          for (let bags = 0; bags <= 20; bags++) for (let l = 0; l <= 20; l++) {
+            const ok = bags === k && l === rest;
+            assert.equal(stage.check(q, { bags, left: l }), ok);
+            if (ok) continue;
+            const h = stage.hint(q, { bags, left: l });
+            fine(h);
+            if (bags * q.d + l === q.n) assert.match(h, /もう1ふくろ/, 'あまりが多いだけの答え');
+            if (/もう1ふくろ/.test(h)) assert.ok(bags < k && l >= q.d);
+            assert.equal(/あっているよ/.test(h), bags === k);
+          }
+        }
+      }
+    }
+    const all = [63, 19, 0][i];                         // みほんの1つを除いた、式の数
+    if (all) assert.equal(seen.size, all, '出るはずの式が全部出る');
+    if (i === 1) assert.ok(right.every(n => n > 2000), `正解の左右 ${right}`);
+    assert.equal(items.size, 3);
+    console.log(`OK わり算 段階${i + 1}: 1000回（分ける ${forms.share}、ふくろ ${forms.bag}、式 ${seen.size}しゅるい）`);
+  });
+  const lines = plain(warizan.stages.map(x => x.mihon.lines.map(l => S.text(l).replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''))));
+  assert.deepEqual(lines, [
+    ['3の だんで 12に なるのは 3×4', '12÷3＝4', '1人 4こ'],
+    ['3人だから、まとまりは 3つ', '1つの まとまりは 4こ', '4こずつ 3つの えだね'],
+    ['4の だんで 14に いちばん 近いのは 4×3＝12', '14−12＝2', '3ふくろ できて、あまり 2こ'],
+  ]);
+  // miss の書き方
+  const [one, two, three] = warizan.stages, q = { form: 'share', item: 'あめ', n: 24, d: 4, k: 6 };
+  assert.deepEqual([one.plain(q), one.plainAnswer({ n: 5 })], ['24÷4', '5']);
+  assert.deepEqual([two.plain(q), two.plain({ ...q, form: 'bag' }), two.plainAnswer({ each: 4, groups: 6 })], ['24÷4 ひとりぶん', '24÷4 なんふくろ', '4こずつ6つ']);
+  assert.deepEqual([three.plain({ ...q, n: 26 }), three.plainAnswer({ bags: 5, left: 6 })], ['26÷4', '5あまり6']);
+  // 図の品物の数
+  const icons = (a) => S.groupsHTML({ icon: '●', ...a }).split('●').length - 1;
+  assert.equal(icons({ each: 4, groups: 6, left: 2 }), 26);
+  // 見せる単元の設定
+  assert.deepEqual(plain(S.SHOW), { A: { units: ['bunsu'], oneIsOkay: true }, B: { units: ['warizan'], oneIsOkay: false } });
+}
+
 // --- 分数 ---
 assert.ok(S.Frac.equal({ n: 2, d: 4 }, { n: 1, d: 2 }));
 assert.ok(!S.Frac.equal({ n: 2, d: 5 }, { n: 1, d: 2 }));
@@ -157,6 +234,10 @@ assert.ok(open2(res(4, 4)) && open2(res(2, 5, 4)));
 assert.ok(open2(res(4, 4, 0)), '一度開いたら閉じない');
 assert.ok(!open2(res(4, 4), 'B'), 'AとBは別');
 assert.ok(!S.isOpen(res(4, 4), 'A', 'bunsu', 3));
+const part = (count, first) => ({ user: 'A', unit: 'bunsu', stage: 1, count, first });
+assert.ok(open2([part(5, 4), part(2, 0), part(5, 4)]), '途中で終えた回は飛ばす');
+assert.ok(!open2([part(4, 4), part(4, 4), part(4, 4)]) && !open2([part(5, 4), part(4, 4)]), '途中で終えた回では開かない');
+assert.ok(!open2([part(5, 4), part(2, 2), part(5, 3)]));
 console.log('OK 段階を開ける条件');
 
 // --- 記録と書き出し ---

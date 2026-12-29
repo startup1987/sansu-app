@@ -81,7 +81,7 @@ const PHONE = { width: 360, height: 640 }, IPAD = { width: 820, height: 1180 };
   assert.match(results[0].id, /^20261231T0730\d\d-[0-9a-f]{4}$/);
   // round() は、まず正解の1つ右（はしなら0）をタップしてまちがえる
   const miss = missed.map(q => ({ q: `${q.n}/${q.d}`, a: `${(q.n + 1) % (q.d + 1)}/${q.d}` }));
-  assert.deepEqual({ ...results[0], id: '', seconds: 0 }, { id: '', date: '2026-12-31', time: '07:30', ver: '0.2.0', user: 'A', unit: 'bunsu', stage: 1, skill: 'math.frac.meaning', count: 5, first: 3, final: 4, seconds: 0, miss });
+  assert.deepEqual({ ...results[0], id: '', seconds: 0 }, { id: '', date: '2026-12-31', time: '07:30', ver: '0.3.0', user: 'A', unit: 'bunsu', stage: 1, skill: 'math.frac.meaning', count: 5, first: 3, final: 4, seconds: 0, miss });
   assert.ok((await saved(p, 'misses')).every(m => m.id === results[0].id && m.skill === 'math.frac.meaning'));
   assert.ok(results[0].seconds >= 15 && results[0].seconds < 60, `秒数 ${results[0].seconds}`);
   assert.deepEqual((await saved(p, 'misses')).map(m => m.q), missed);
