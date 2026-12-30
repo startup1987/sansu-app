@@ -49,7 +49,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sansu-send-'));
   // 5問とく（段階1。数直線はキーボードで動かす）
   const round = async (p) => {
     if (await p.locator('#home').count()) await p.tap('#home');
-    await p.tap('[data-stage="1"]');
+    await p.tap('[data-unit="bunsu"][data-stage="1"]');
     for (let i = 0; i < 5; i++) {
       const n = Number(await p.textContent('.ask .big .frac > span'));
       for (let k = 0; k <= n; k++) await p.press('.numline', 'ArrowRight');
@@ -115,7 +115,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sansu-send-'));
       results.push(old(118, { date: '2026-12-30', first: 4 }), old(119, { date: '2026-12-30', first: 4 }), old(120, { user: 'B' }));
       const [c, p] = await launch('old');
       await start(p, null, results);
-      const home = async () => [await plainText(p, '.days'), await p.locator('.stage.open').count()];
+      const home = async () => [await plainText(p, '.days'), await p.locator('[data-unit="bunsu"].open').count()];
       assert.deepEqual(await home(), ['ぜんぶで3日', 2]);
       const raw = await p.evaluate(() => localStorage.getItem('sansu-results'));
       await quiet(); assert.deepEqual(b.methods, []);

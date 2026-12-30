@@ -10,7 +10,7 @@ module.exports = (shots) => {
       while (w.nextNode()) { const n = w.currentNode; if (/[一-龠]/.test(n.data) && !n.parentElement.closest('ruby,textarea')) bare.push(n.data.trim()); }
       const small = [...document.querySelectorAll('#app button')].filter(b => b.getClientRects().length && !b.closest('.locked') && (b.offsetHeight < 48 || b.offsetWidth < 48)).map(b => b.textContent);
       const go = document.getElementById('go'), action = document.querySelector('.action');
-      const over = [...document.querySelectorAll('.card, .action, dialog[open], svg.groups, .where')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1); }).map(e => e.className.baseVal ?? e.className);
+      const over = [...document.querySelectorAll('.card, .action, dialog[open], svg.groups, svg.tapes, .eq, .keys, .where')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1); }).map(e => e.className.baseVal ?? e.className);
       return { bare, small, text: document.body.innerText, wide: document.documentElement.scrollWidth > innerWidth, below: go ? go.getBoundingClientRect().bottom - innerHeight : 0,
         covered: !!go && !!document.querySelector('.say .card') && document.querySelector('.say .card').getBoundingClientRect().bottom > action.getBoundingClientRect().top, over };
     });
