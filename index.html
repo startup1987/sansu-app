@@ -183,8 +183,8 @@
   .keys button { min-width: 48px; min-height: 52px; padding: 0; font-size: 1.35em; line-height: 1; }
   .keys button.word { font-size: 1em; }
 
-  /* わり算の文は、言葉のとちゅうで 行をかえない */
-  [data-unit="warizan"] :is(.ask, .say, .lines) { word-break: keep-all; overflow-wrap: anywhere; }
+  /* わり算と通分の文は、言葉のとちゅうで 行をかえない */
+  [data-unit="warizan"] :is(.ask, .say, .lines), [data-unit="tsubun"] :is(.say, .txt) { word-break: keep-all; overflow-wrap: anywhere; }
 
   /* 言葉の中の わく（わり算） */
   .count .boxes { flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 1.15em; font-weight: 700; padding: 2px 10px; }
@@ -211,6 +211,12 @@
 
   /* みほん */
   .mihon .ask { margin-bottom: 8px; }
+  .mihon section + section { margin-top: 14px; padding-top: 10px; border-top: 2px dashed var(--line); }
+  .mihon h2 { font-size: 1.05em; line-height: 1.7; color: var(--main); }
+  .mihon p.caption { margin: 2px 0 0; text-align: center; font-size: 1em; font-weight: 700; line-height: 1.6; }
+  /* 下に続きがあっても、ボタンはいつも見える */
+  .action.over { bottom: 0; margin-bottom: calc(-16px - env(safe-area-inset-bottom)); padding: 4px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--paper); }
+  dialog.mihon #close { position: sticky; bottom: 0; box-shadow: 0 0 0 14px #fff; }
   .lines { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .lines ol { margin: 0; padding-left: 1.4em; font-weight: 700; line-height: 1.8; }
   .lines .animal { font-size: 2.2em; line-height: 1.2; }
@@ -219,6 +225,9 @@
   dialog.mihon p { font-size: 1.1em; margin-bottom: 8px; }
   dialog.mihon button { width: 100%; margin-top: 12px; }
   .end .animal { font-size: 5em; line-height: 1.2; }
+
+  .paper { text-align: center; font-size: .82em; line-height: 1.6; color: var(--sub); margin: -4px 0 6px; }
+  .done .paper { display: none; }
 
   /* テープの図 */
   .tapes { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto 4px; }
@@ -274,6 +283,11 @@
     [data-unit="warizan"] .say .card { padding: 6px 12px; line-height: 1.65; }
     [data-unit="warizan"] .top { gap: 8px; }
     .mihon .groups { max-height: 130px; }
+    main.mihon:not(.one) .groups { max-height: 72px; }
+    main.mihon:not(.one) { padding-top: 8px; }
+    main.mihon:not(.one) .ask { font-size: 1em; margin-bottom: 4px; }
+    [data-unit="tsubun"] .tried .ask small, [data-unit="tsubun"] .tried .ask br, [data-unit="tsubun"] .tried .paper { display: none; }
+    [data-unit="tsubun"] .say .card { padding: 6px 12px; line-height: 1.6; }
     .lines { gap: 8px; margin-top: 6px; }
     .lines ol { line-height: 1.7; }
     .lines .animal { font-size: 1.8em; }
@@ -303,9 +317,23 @@ globalThis.Sansu = (() => {
   // --- 分数（n = 分子, d = 分母。どちらも整数） ---
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
   const Frac = {
+    gcd,
     equal: (a, b) => a.n * b.d === b.n * a.d,           // 大きさが同じか（約分していなくてもよい）
     reduce: ({ n, d }) => { const g = gcd(n, d) || 1; return { n: n / g, d: d / g }; },
   };
+  const total = (a) => ({ n: a.w * a.d + a.n, d: a.d });              // { w, n, d } を1つの分数にする
+  const mixed = ({ n, d }) => ({ w: Math.floor(n / d), n: n % d, d });
+  const write = (a) => `${a.w || ''}[${a.n}/${a.d}]`;
+
+  // 約分できる答えのとき「約分するとこうなるよ」。帯分数で答えたら帯分数で見せる
+  // 説明の文と書き方がちがう答え（もう約分してある、帯分数にしてある）には、同じ大きさだと伝える
+  const reduceNote = (q, a) => {
+    const t = total(a), small = Frac.reduce(t);
+    if (small.d === 1) return '';
+    if (small.d === t.d) return a.d !== q.d || (q.op && a.w) ? `<br>${write(a)}も おなじ {大|おお}きさだよ。` : '';
+    return `<br>{約分|やくぶん}すると こうなるよ。 ${write(a.w ? mixed(small) : { w: 0, ...small })}`;
+  };
+  Object.assign(Frac, { total, mixed, write, reduceNote });
 
   // --- 乱数 ---
   const randInt = (min, max, rng = Math.random) => min + Math.floor(rng() * (max - min + 1));
@@ -340,7 +368,7 @@ globalThis.Sansu = (() => {
   //   units      … ホームに出す単元。出さない単元の記録も、日数と書き出しには今までどおり入る
   //   oneIsOkay  … 「いそがしい 日は 1もんでも いいよ」を出すか
   const SHOW = {
-    A: { units: ['bunsu'], oneIsOkay: true },
+    A: { units: ['tsubun', 'bunsu'], oneIsOkay: true },
     B: { units: ['warizan'], oneIsOkay: false },
   };
 
@@ -354,7 +382,7 @@ globalThis.Sansu = (() => {
     passed(fullRounds(results, user, unitId, stageNo - 1));
 
   // --- 記録 ---
-  const VERSION = '0.3.0';     // アプリの版。公開するたびに上げる
+  const VERSION = '0.4.0';     // アプリの版。公開するたびに上げる
   const FORMAT = 1;            // 書き出しの形の版（"v"）。形を変えたときだけ上げる
   // 1回の始まりにつける番号と日時。例 { id: '20261228T163012-a3f9', date: '2026-12-28', time: '16:30' }
   const stamp = (t = new Date(), rng = Math.random) => {
@@ -537,14 +565,14 @@ Sansu.numberBoxes = (host, { left, whole, onChange }) => {
 //   labels … true なら、1本ごとに「1」か「分数」を左に書く
 Sansu.tapes = (host, d, cells, labels) => {
   const rows = Math.max(1, Math.ceil(cells.length / d));
-  const LEFT = labels ? 44 : 14, W = 360 - LEFT - 14, BH = 24, STEP = 32, TOP = labels ? 4 : 24, cw = W / d;
+  const LEFT = labels ? 44 : 14, W = 360 - LEFT - 14, BH = 24, STEP = 32, TOP = labels ? 4 : 24, cw = W / d, e = Math.min(6, cw / 2 - 2);
   let s = labels ? '' : `<path class="dim" fill="none" d="M${LEFT} 6V18M${LEFT} 12H${LEFT + W / 2 - 14}M${LEFT + W / 2 + 14} 12H${LEFT + W}M${LEFT + W} 6V18"/><text x="${LEFT + W / 2}" y="18" font-size="17">1</text>`;
   for (let r = 0; r < rows; r++) {
     const y = TOP + r * STEP;
     for (let c = 0; c < d; c++) {
       const kind = cells[r * d + c] || '', x = LEFT + c * cw, mx = x + cw / 2, my = y + BH / 2;
       s += `<rect class="${kind}" x="${x}" y="${y}" width="${cw}" height="${BH}"/>`;
-      if (kind === 'off') s += `<path class="cross" d="M${mx - 6} ${my - 6}L${mx + 6} ${my + 6}M${mx + 6} ${my - 6}L${mx - 6} ${my + 6}"/>`;
+      if (kind === 'off') s += `<path class="cross" d="M${mx - e} ${my - 6}L${mx + e} ${my + 6}M${mx + e} ${my - 6}L${mx - e} ${my + 6}"/>`;
     }
     s += `<rect class="edge" x="${LEFT}" y="${y}" width="${W}" height="${BH}"/>`;
     if (labels) {
@@ -644,7 +672,8 @@ Sansu.groupsHTML = ({ each, groups, left = 0, icon, small = false }) => {
           ask(q)               問題の文
           plainAnswer(a)       答えを短い文字にする（記録の miss に入れる）。なければ分数の書き方（Sansu.plain）
           steps(q)             2回目もまちがえたときの説明。みほんと同じ順番の3行。なければ explain を出す
-          mihon                みほん { q, lines, figure }。5問の前に見せる。なければ出さない
+          mihon                みほんの列 [{ title, q, lines, figure, caption }]。上から順に、5問の前に見せる。
+                               title（見出し）と caption（図の下の言葉）は、なくてもよい。mihon がなければ出さない
           note(q, a)           正解のときに足す文（約分など）。なくてもよい
           mount(host, q, set)  答える場所を作る。答えが決まったら set(a)、まだなら set(null) をよぶ。
                                clear() と finish(right) を返す。
@@ -654,20 +683,9 @@ Sansu.groupsHTML = ({ each, groups, left = 0, icon, small = false }) => {
 <script id="unit-bunsu">
 (() => {
 const { Frac, randInt, shuffle, ROUND } = Sansu;
+const { total, mixed, write, reduceNote } = Frac;
 const DENOMINATORS = [2, 3, 4, 5, 6, 7, 8];
 const five = (rng) => shuffle(DENOMINATORS, rng).slice(0, ROUND);   // 分母が全部ちがうので、同じ問題は出ない
-const total = (a) => ({ n: a.w * a.d + a.n, d: a.d });              // { w, n, d } を1つの分数にする
-const mixed = ({ n, d }) => ({ w: Math.floor(n / d), n: n % d, d });
-const write = (a) => `${a.w || ''}[${a.n}/${a.d}]`;
-
-// 約分できる答えのとき「約分するとこうなるよ」。帯分数で答えたら帯分数で見せる
-// 説明の文と書き方がちがう答え（もう約分してある、帯分数にしてある）には、同じ大きさだと伝える
-const reduceNote = (q, a) => {
-  const t = total(a), small = Frac.reduce(t);
-  if (small.d === 1) return '';
-  if (small.d === t.d) return a.d !== q.d || (q.op && a.w) ? `<br>${write(a)}も おなじ {大|おお}きさだよ。` : '';
-  return `<br>{約分|やくぶん}すると こうなるよ。 ${write(a.w ? mixed(small) : { w: 0, ...small })}`;
-};
 
 // 段階3の答え（分子）
 const result = (q) => q.op === '+' ? q.a + q.b : q.a - q.b;
@@ -793,6 +811,104 @@ Sansu.addUnit({
 </script>
 
 <!-- ============================================================
+     単元「通分」
+        問題 q は { op, a, b, c, d }。a/b ＋ c/d か a/b − c/d（bunsu の段階3とは、文字の意味がちがう）
+     ============================================================ -->
+<script id="unit-tsubun">
+(() => {
+const { Frac, randInt, shuffle, ROUND } = Sansu;
+const { total, reduceNote } = Frac;
+
+// 分母の組。共通の約数があり、最小公倍数が24まで
+const PAIRS = [[2, 4], [2, 6], [2, 8], [2, 10], [2, 12], [3, 6], [3, 9], [3, 12], [4, 6], [4, 8], [4, 10], [4, 12], [5, 10], [6, 8], [6, 9], [6, 12], [8, 12]];
+const LIMIT = 99;                                       // 分子の わくは2けた
+
+const plus = (q) => q.op === '+';
+const sign = (q) => plus(q) ? '＋' : '−';
+const join = (q, x, y) => plus(q) ? x + y : x - y;
+// そろえる分母（最小公倍数）、それぞれにかける数、そろえた分子、答えの分子
+const common = (q) => {
+  const L = q.b * q.d / Frac.gcd(q.b, q.d), m = L / q.b, k = L / q.d;
+  return { L, m, k, a: q.a * m, c: q.c * k, n: join(q, q.a * m, q.c * k) };
+};
+const answer = (q) => { const { n, L } = common(q); return { n, d: L }; };
+// よくある間違い: 分母はそろえたのに、分子には (a) 相手の分母、(b) 自分の分母 をかけた答え
+const crossed = (q) => ({ n: join(q, q.a * q.d, q.c * q.b), d: common(q).L });
+const doubled = (q) => ({ n: join(q, q.a * q.b, q.c * q.d), d: common(q).L });
+// たし算とひき算を逆にした答え
+const flipped = (q) => { const { a, c, L } = common(q); return { n: plus(q) ? Math.abs(a - c) : a + c, d: L }; };
+
+// 出してよい問題か
+const usable = (q) => Frac.gcd(q.a, q.b) === 1 && Frac.gcd(q.c, q.d) === 1
+  && q.a * q.d + q.c * q.b <= LIMIT                     // かけた数も、その和も2けたまで
+  && common(q).n > 0
+  && !Frac.equal(crossed(q), flipped(q));               // (a) と 逆の答えが同じだと、どちらの間違いか わからない
+const all = (op, [x, y]) => {
+  const list = [];
+  for (const [b, d] of [[x, y], [y, x]]) for (let a = 1; a < b; a++) for (let c = 1; c < d; c++) {
+    const q = { op, a, b, c, d };
+    if (usable(q)) list.push(q);
+  }
+  return list;
+};
+
+const times = (n, d, m, L) => `${d}に ${m}を かけて ${L}に したね。{上|うえ}の ${n}にも おなじ ${m}を かけよう。`;
+const change = (n, d, m, L) => m === 1 ? `[${n}/${d}]は そのまま` : `[${n}/${d}] → {上|うえ}と {下|した}に ${m}を かけて [${n * m}/${L}]`;
+const last = (q) => { const { L, a, c, n } = common(q); return `[${a}/${L}]${sign(q)}[${c}/${L}]＝[${n}/${L}]`; };
+
+Sansu.addUnit({
+  id: 'tsubun',
+  name: '通分',
+  title: '{通分|つうぶん}',
+  stages: [
+    {
+      skill: 'math.frac.addsub_unlike',
+      title: '{分母|ぶんぼ}を そろえる たし{算|ざん}と ひき{算|ざん}',
+      // 分母の組は、1回の中で全部ちがう
+      make(rng = Math.random) {
+        const ops = shuffle(['+', '+', '-', '-', rng() < .5 ? '+' : '-'], rng);
+        return shuffle(PAIRS, rng).slice(0, ROUND).map((pair, i) => {
+          const list = all(ops[i], pair);
+          return list[randInt(0, list.length - 1, rng)];
+        });
+      },
+      check: (q, a) => Frac.equal(answer(q), total(a)),
+      plain: (q) => `${q.a}/${q.b}${q.op}${q.c}/${q.d}`,
+      hint(q, a) {
+        const v = total(a), { L, m, k } = common(q);
+        if (Frac.equal(v, flipped(q))) return plus(q) ? '＋の しるしだよ。たしてみよう。' : '−の しるしだよ。ひいてみよう。';
+        if (Frac.equal(v, crossed(q)) || Frac.equal(v, doubled(q))) {
+          return [m > 1 && times(q.a, q.b, m, L), k > 1 && times(q.c, q.d, k, L)].filter(Boolean).join('<br>');
+        }
+        return `まず {分母|ぶんぼ}を そろえよう。${q.b}と ${q.d}なら、${L}に そろえられるよ。`;
+      },
+      explain: last,
+      steps(q) {
+        const { L, m, k } = common(q);
+        return [change(q.a, q.b, m, L), change(q.c, q.d, k, L), last(q)];
+      },
+      note: (q, a) => reduceNote({ op: q.op, d: common(q).L }, a),
+      ask: () => 'けいさん しよう<br><small>{点線|てんせん}の わくは、からっぽでも いいよ</small>',
+      mount(host, q, set) {
+        const { L, a, c, n } = common(q);
+        const boxes = Sansu.numberBoxes(host, { left: Sansu.text(`[${q.a}/${q.b}]<span class="op">${sign(q)}</span>[${q.c}/${q.d}]`), whole: 'free', onChange: set });
+        host.querySelector('.eq').insertAdjacentHTML('afterend', Sansu.text('<p class="paper">{紙|かみ}に {書|か}いても いいよ</p>'));
+        return {
+          clear: boxes.clear,
+          finish(right) {
+            const fig = boxes.lock(right ? null : { w: 0, n, d: L });
+            const cells = plus(q) ? [...Array(a).fill('a'), ...Array(c).fill('b')] : [...Array(n).fill('a'), ...Array(c).fill('off')];
+            Sansu.tapes(fig, L, cells, false);
+          },
+        };
+      },
+    },
+  ],
+});
+})();
+</script>
+
+<!-- ============================================================
      4. 単元「わり算」
         問題 q は { form, item, n, d, k }。n÷d＝k（あまりは n − d×k）
           form 'share' … d人で分ける。1人 kこ
@@ -820,8 +936,8 @@ const askText = (q) => share(q)
   : `${q.item}が ${q.n}こ。1ふくろに ${q.d}こずつ {入|い}れると、{何|なん}ふくろ？`;
 
 // 5問ぶん作る。pick() が { d, k, n } を1つ出す。同じ式と、みほんの式は出さない。数の小さい順にならべる
-const five = (rng, mihon, forms, pick) => {
-  const used = new Set([`${mihon.n}/${mihon.d}`]), list = [];
+const five = (rng, sample, forms, pick) => {
+  const used = new Set([`${sample.n}/${sample.d}`]), list = [];
   while (list.length < ROUND) {
     const x = pick(), key = `${x.n}/${x.d}`;
     if (!used.has(key)) { used.add(key); list.push(x); }
@@ -836,6 +952,7 @@ const picture = (q) => share(q) ? { each: q.k, groups: q.d } : { each: q.d, grou
 const figure = (q) => Sansu.groupsHTML({ ...picture(q), left: left(q), icon: icon(q) });
 
 const TWELVE = { form: 'share', item: GOODS[0].name, n: 12, d: 3, k: 4 };
+const TWELVE_BAG = { ...TWELVE, form: 'bag' };
 const FOURTEEN = { form: 'bag', item: GOODS[1].name, n: 14, d: 4, k: 3 };
 
 const steps1 = (q, check) => [
@@ -851,6 +968,12 @@ const steps2 = (q) => {
     : [`1ふくろに ${q.d}こだから、1つの まとまりは ${each}こ`, `まとまりは ${groups}つ`, end];
 };
 
+// 段階1と2の みほんは2つ。同じ 12÷3 でも、絵がちがうことを見せる
+const twoMihon = (steps) => [['わける とき', TWELVE], ['ふくろに {入|い}れる とき', TWELVE_BAG]].map(([title, q]) => {
+  const { each, groups } = picture(q);
+  return { title, q, lines: steps(q), figure: () => figure(q), caption: `${each}こずつ ${groups}つ` };
+});
+
 Sansu.addUnit({
   id: 'warizan',
   name: 'わり算',
@@ -860,7 +983,7 @@ Sansu.addUnit({
     {
       skill: 'math.div.meaning',
       title: 'おなじ {数|かず}ずつ わけよう',
-      mihon: { q: TWELVE, lines: steps1(TWELVE), figure: () => figure(TWELVE) },
+      mihon: twoMihon((q) => steps1(q)),
       make: (rng = Math.random) => five(rng, TWELVE, bothForms(rng), () => {
         const d = randInt(2, 9, rng), k = randInt(2, 9, rng);
         return { n: d * k, d, k };
@@ -881,7 +1004,7 @@ Sansu.addUnit({
     {
       skill: 'math.div.meaning',
       title: 'どっちの えかな？',
-      mihon: { q: TWELVE, lines: steps2(TWELVE), figure: () => figure(TWELVE) },
+      mihon: twoMihon(steps2),
       // 割る数と答えは同じ数にしない（2つの絵が同じになるため）。right … 正しい絵が 左(0)か右(1)か
       make: (rng = Math.random) => five(rng, TWELVE, bothForms(rng), () => {
         const d = randInt(2, 6, rng), k = (d - 2 + randInt(1, 4, rng)) % 5 + 2;
@@ -918,10 +1041,10 @@ Sansu.addUnit({
     {
       skill: 'math.div.remainder',
       title: 'あまりの ある わり{算|ざん}',
-      mihon: {
+      mihon: [{
         q: FOURTEEN, figure: () => figure(FOURTEEN),
         lines: ['4の だんで 14に いちばん {近|ちか}いのは 4×3＝12', '14−12＝2', '3ふくろ できて、あまり 2こ'],
-      },
+      }],
       make: (rng = Math.random) => five(rng, FOURTEEN, Array(ROUND).fill('bag'), () => {
         const d = randInt(2, 9, rng), k = randInt(2, 9, rng);
         return { n: d * k + randInt(1, d - 1, rng), d, k };
@@ -1242,16 +1365,16 @@ Sansu.sender = (() => {
   };
 
   // --- みほん。その段階を2回終えるまでは、5問の前に出す ---
-  const mihonHTML = (unit, { ask, mihon }) => `
-    <p class="ask">${ask(mihon.q)}</p>${mihon.figure()}
-    <div class="lines">${animalHTML(unit)}<ol>${mihon.lines.map(l => `<li>${l}</li>`).join('')}</ol></div>`;
+  const mihonHTML = (unit, { ask, mihon }) => mihon.map((m, i) => `<section>
+    ${m.title ? `<h2>${m.title}</h2>` : ''}<p class="ask">${ask(m.q)}</p>${m.figure()}${m.caption ? `<p class="caption">${m.caption}</p>` : ''}
+    <div class="lines">${i ? '' : animalHTML(unit)}<ol>${m.lines.map(l => `<li>${l}</li>`).join('')}</ol></div></section>`).join('');
   function start(unit, stageNo) {
     const stage = unit.stages[stageNo - 1];
     if (!stage.mihon || Sansu.fullRounds(store.get('results', []), user, unit.id, stageNo).length >= AUTO_MIHON) return play(unit, stageNo);
     draw('mihon', T(`
       <header class="top"><h1>みほん</h1><button id="back">もどる</button></header>
-      <main class="card mihon">${mihonHTML(unit, stage)}</main>
-      <div class="action"><p class="after">この あと ${ROUND}もん</p><button class="primary" id="try-it">やってみる</button></div>`), unit);
+      <main class="card mihon${stage.mihon.length > 1 ? '' : ' one'}">${mihonHTML(unit, stage)}</main>
+      <div class="action over"><p class="after">この あと ${ROUND}もん</p><button class="primary" id="try-it">やってみる</button></div>`), unit);
     $('#back').onclick = showHome;
     $('#try-it').onclick = () => play(unit, stageNo);
   }
@@ -1317,6 +1440,7 @@ Sansu.sender = (() => {
         quietUntil = performance.now() + 500;
         if (done) return i + 1 < questions.length ? ask(i + 1) : end();
         tries++;
+        $('.play').classList.add('tried');
         if (stage.check(q, answer)) {
           if (big) $('.maru').classList.add('on');
           finish(true);

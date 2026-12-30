@@ -146,8 +146,8 @@ const tryAll = (stage, q, right) => {
       assert.deepEqual(qs.map(q => q.n), qs.map(q => q.n).sort((a, b) => a - b), '数の小さい順');
       if (i < 2) assert.ok(['share', 'bag'].every(f => qs.filter(q => q.form === f).length >= 2), '2つの形をまぜる');
       for (const q of qs) {
-        const { k, rest } = deal(q.n, q.d), [min, max] = range[i], m = stage.mihon.q;
-        assert.ok(!(q.n === m.n && q.d === m.d), 'みほんの問題は出さない');
+        const { k, rest } = deal(q.n, q.d), [min, max] = range[i], samples = stage.mihon.map(m => m.q);
+        assert.ok(!samples.some(m => q.n === m.n && q.d === m.d), 'みほんの問題は出さない');
         assert.ok(q.d >= min && q.d <= max && k >= min && k <= max && q.k === k, JSON.stringify(q));
         i === 2 ? assert.ok(rest >= 1 && rest < q.d) : assert.equal(rest, 0);
         seen.add(`${q.n}/${q.d}`); forms[q.form]++; items.add(q.item);
@@ -187,10 +187,12 @@ const tryAll = (stage, q, right) => {
     assert.equal(items.size, 3);
     console.log(`OK わり算 段階${i + 1}: 1000回（分ける ${forms.share}、ふくろ ${forms.bag}、式 ${seen.size}しゅるい）`);
   });
-  const lines = plain(warizan.stages.map(x => x.mihon.lines.map(l => S.text(l).replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''))));
+  const lines = plain(warizan.stages.map(x => x.mihon.flatMap(m => [...(m.title ? [m.title] : []), ...m.lines, ...(m.caption ? [m.caption] : [])]).map(l => S.text(l).replace(/<rt>.*?<\/rt>|<[^>]+>/g, ''))));
   assert.deepEqual(lines, [
-    ['3の だんで 12に なるのは 3×4', '12÷3＝4', '1人 4こ'],
-    ['3人だから、まとまりは 3つ', '1つの まとまりは 4こ', '4こずつ 3つの えだね'],
+    ['わける とき', '3の だんで 12に なるのは 3×4', '12÷3＝4', '1人 4こ', '4こずつ 3つ',
+      'ふくろに 入れる とき', '3の だんで 12に なるのは 3×4', '12÷3＝4', '4ふくろ', '3こずつ 4つ'],
+    ['わける とき', '3人だから、まとまりは 3つ', '1つの まとまりは 4こ', '4こずつ 3つの えだね', '4こずつ 3つ',
+      'ふくろに 入れる とき', '1ふくろに 3こだから、1つの まとまりは 3こ', 'まとまりは 4つ', '3こずつ 4つの えだね', '3こずつ 4つ'],
     ['4の だんで 14に いちばん 近いのは 4×3＝12', '14−12＝2', '3ふくろ できて、あまり 2こ'],
   ]);
   // miss の書き方
@@ -202,7 +204,77 @@ const tryAll = (stage, q, right) => {
   const icons = (a) => S.groupsHTML({ icon: '●', ...a }).split('●').length - 1;
   assert.equal(icons({ each: 4, groups: 6, left: 2 }), 26);
   // 見せる単元の設定
-  assert.deepEqual(plain(S.SHOW), { A: { units: ['bunsu'], oneIsOkay: true }, B: { units: ['warizan'], oneIsOkay: false } });
+  assert.deepEqual(plain(S.SHOW), { A: { units: ['tsubun', 'bunsu'], oneIsOkay: true }, B: { units: ['warizan'], oneIsOkay: false } });
+}
+
+// --- 通分: 1000回分（5000問）。大きさは 720（分母の全部でわりきれる数）を1として、整数で数える ---
+{
+  const tsubun = S.units.find(u => u.id === 'tsubun'), [stage] = tsubun.stages;
+  assert.equal(tsubun.stages.length, 1);
+  assert.equal(stage.skill, 'math.frac.addsub_unlike');
+  const PAIRS = '2-4 2-6 2-8 2-10 2-12 3-6 3-9 3-12 4-6 4-8 4-10 4-12 5-10 6-8 6-9 6-12 8-12'.split(' ');
+  const part = (n, d) => { assert.equal(720 % d, 0); return n * (720 / d); };
+  const lcm = (b, d) => { let m = 1; while (m % b || m % d) m++; return m; };
+  const lowest = (n, d) => { for (let i = 2; i <= n; i++) if (n % i === 0 && d % i === 0) return false; return true; };
+  const plainText = (t) => S.text(t).replace(/<rt>.*?<\/rt>/g, '').replace(/<span class="frac"[^>]*><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/g, '$1/$2').replace(/<br>/g, '\n').replace(/<[^>]+>/g, '');
+  const SECOND = /おなじ \d+を かけよう/;
+  const seen = {}, ops = { '+': 0, '-': 0 }, hints = {};
+  let both = 0;
+  const judge = (q) => {
+    const L = lcm(q.b, q.d), go = (x, y) => q.op === '+' ? x + y : x - y, x = part(q.a, q.b), y = part(q.c, q.d);
+    return { L, right: go(x, y), other: q.op === '+' ? Math.abs(x - y) : x + y, a: go(q.a * q.d, q.c * q.b), b: go(q.a * q.b, q.c * q.d) };
+  };
+  for (let round = 0; round < 1000; round++) {
+    const qs = plain(stage.make());
+    assert.equal(qs.length, 5);
+    const pairs = qs.map(q => [q.b, q.d].sort((x, y) => x - y).join('-'));
+    assert.equal(new Set(pairs).size, 5, '同じ回に、同じ分母の組が出ない');
+    assert.ok(['+', '-'].every(op => qs.filter(q => q.op === op).length >= 2), 'たし算とひき算をまぜる');
+    for (const [i, q] of qs.entries()) {
+      assert.ok(PAIRS.includes(pairs[i]), pairs[i]);
+      ops[q.op]++; seen[pairs[i] + q.op] = true;
+      assert.ok(q.a >= 1 && q.a < q.b && q.c >= 1 && q.c < q.d && lowest(q.a, q.b) && lowest(q.c, q.d), JSON.stringify(q));
+      assert.ok(q.a * q.d <= 99 && q.c * q.b <= 99 && q.a * q.d + q.c * q.b <= 99);
+      const { L, right, other, a, b } = judge(q);
+      assert.ok(L <= 24 && right > 0);
+      // 入れられる答えをためす。判定と、ヒントの順番
+      for (const d of new Set([q.b, q.d, L, 2 * L <= 48 && 720 % (2 * L) === 0 ? 2 * L : L, 2, 3, 5])) for (let w = 0; w <= 1; w++) for (let n = 0; n <= 99; n++) {
+        const v = w * 720 + part(n, d), ans = { w, n, d }, ok = v === right;
+        assert.equal(stage.check(q, ans), ok, JSON.stringify({ q, ans }));
+        if (ok) { assert.ok(!wrongBannedOrBare(stage.note(q, ans))); continue; }
+        const h = stage.hint(q, ans), kind = v === other ? 1 : v === part(a, L) || v === part(b, L) ? 2 : 3;
+        assert.ok(!wrongBannedOrBare(h) && !/undefined|NaN/.test(h), h);
+        assert.equal(/しるしだよ/.test(h) ? 1 : SECOND.test(plainText(h)) ? 2 : /まず/.test(h) ? 3 : 0, kind, JSON.stringify({ q, ans, h }));
+        hints[kind] = true;
+      }
+      // (a) の答えは、どの問題でも正解にならず、2番のヒントが出る。分子は2けたまで
+      assert.ok(a > 0 && a <= 99);
+      assert.ok(!stage.check(q, { w: 0, n: a, d: L }));
+      const lines = plainText(stage.hint(q, { w: 0, n: a, d: L })).split('\n');
+      const want = [[q.a, q.b], [q.c, q.d]].filter(([, d]) => d !== L).map(([n, d]) => `${d}に ${L / d}を かけて ${L}に したね。上の ${n}にも おなじ ${L / d}を かけよう。`);
+      assert.deepEqual(lines, want);
+      if (want.length === 2) both++;
+      // 答えを見せる3行
+      const line = (n, d) => d === L ? `${n}/${d}は そのまま` : `${n}/${d} → 上と 下に ${L / d}を かけて ${n * L / d}/${L}`;
+      const end = `${q.a * L / q.b}/${L}${q.op === '+' ? '＋' : '−'}${q.c * L / q.d}/${L}＝${right * L / 720}/${L}`;
+      assert.deepEqual(plain(stage.steps(q)).map(plainText), [line(q.a, q.b), line(q.c, q.d), end]);
+      assert.equal(plainText(stage.explain(q)), end);
+    }
+  }
+  assert.equal(Object.keys(seen).length, PAIRS.length * 2, '分母の組が、たし算でもひき算でも全部出る');
+  assert.deepEqual(Object.keys(hints), ['1', '2', '3']);
+  assert.ok(both > 0);
+  // 前にあった間違い
+  const q = { op: '+', a: 1, b: 4, c: 7, d: 12 };
+  assert.ok(!stage.check(q, { w: 0, n: 10, d: 3 }));
+  for (const n of [[10, 3], [40, 12]]) assert.equal(plainText(stage.hint(q, { w: 0, n: n[0], d: n[1] })), '4に 3を かけて 12に したね。上の 1にも おなじ 3を かけよう。');
+  assert.ok(stage.check(q, { w: 0, n: 10, d: 12 }) && stage.check(q, { w: 0, n: 5, d: 6 }));
+  assert.match(plainText(stage.note(q, { w: 0, n: 10, d: 12 })), /約分すると こうなるよ。 5\/6$/);
+  assert.equal(plainText(stage.hint(q, { w: 0, n: 1, d: 3 })), '＋の しるしだよ。たしてみよう。');
+  assert.equal(plainText(stage.hint(q, { w: 0, n: 8, d: 16 })), 'まず 分母を そろえよう。4と 12なら、12に そろえられるよ。');
+  assert.equal(stage.plain(q), '1/4+7/12');
+  assert.equal(S.plain({ w: 0, n: 10, d: 3 }), '10/3');
+  console.log(`OK 通分: 1000回（たし算 ${ops['+']}、ひき算 ${ops['-']}、両方の分母をかえる ${both}）`);
 }
 
 // --- 分数 ---

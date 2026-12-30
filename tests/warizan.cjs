@@ -87,7 +87,7 @@ const ANIMALS = ['うさぎ', 'ねこ', 'いぬ', 'ぞう', 'きつね', 'ひつ
       const p = await open('A', old);
       const raw = await p.evaluate(() => localStorage.getItem('sansu-results'));
       assert.equal(await plainText(p, '.days'), 'ぜんぶで3日2日つづいているよ');
-      assert.deepEqual(await p.$$eval('.stage', l => l.map(b => [b.dataset.unit, !b.disabled])), [['bunsu', true], ['bunsu', true], ['bunsu', false]], 'Aには分数だけ。開いている段階も前と同じ');
+      assert.deepEqual(await p.$$eval('.stage', l => l.map(b => [b.dataset.unit, !b.disabled])), [['tsubun', true], ['bunsu', true], ['bunsu', true], ['bunsu', false]], 'Aには通分と分数。開いている段階も前と同じ');
       assert.ok(!/わり算/.test(await plainText(p, '#app')));
       assert.match(await plainText(p, '.plan'), /^1かい5もん。5もんでおわりいそがしい日は1もんでもいいよ$/);
       await look(p, '50-A-ホーム');
@@ -96,7 +96,7 @@ const ANIMALS = ['うさぎ', 'ねこ', 'いぬ', 'ぞう', 'きつね', 'ひつ
       await p.tap('#who'); await p.tap('[data-pick="B"]');
       assert.equal(await plainText(p, '.days'), 'ぜんぶで2日', '出さない単元（分数）の記録も、日数に入る');
       assert.deepEqual(await p.$$eval('.stage', l => l.map(b => [b.dataset.unit, !b.disabled])), [['warizan', true], ['warizan', false], ['warizan', false]]);
-      assert.ok(!/分数/.test(await plainText(p, '#app')));
+      assert.ok(!/分数|通分/.test(await plainText(p, '#app')));
       assert.equal(await plainText(p, '.plan'), '1かい5もん。5もんでおわり', '「1もんでもいいよ」はAだけ');
       await look(p, '51-B-ホーム');
       assert.equal(await p.evaluate(() => localStorage.getItem('sansu-results')), raw);
@@ -126,14 +126,14 @@ const ANIMALS = ['うさぎ', 'ねこ', 'いぬ', 'ぞう', 'きつね', 'ひつ
         await answer(p2, 1); await go(p2);
         for (let i = 0; i < 4; i++) { await p2.tap('#see'); await p2.tap('#close'); await answer(p2); await go(p2); }
         const last = (await saved(p2)).at(-1);
-        assert.deepEqual([last.count, last.first, last.final, last.miss, last.skill, last.ver], [5, 4, 5, [{ q: `${x.n}÷${x.d}`, a: String(x.k + 1) }], 'math.div.meaning', '0.3.0']);
+        assert.deepEqual([last.count, last.first, last.final, last.miss, last.skill, last.ver], [5, 4, 5, [{ q: `${x.n}÷${x.d}`, a: String(x.k + 1) }], 'math.div.meaning', '0.4.0']);
         assert.deepEqual(Object.keys(last).sort(), ['count', 'date', 'final', 'first', 'id', 'miss', 'seconds', 'skill', 'stage', 'time', 'unit', 'user', 'ver'], '記録の形は変えない');
         assert.equal(await p2.getAttribute('.animal', 'aria-label'), animal, 'みほんと「おわり」は同じ動物');
         await p2.tap('#home');
       }
       // 分数には、みほんも動物も出ない
       const a = await open('A');
-      await a.tap('[data-stage="1"]');
+      await a.tap('[data-unit="bunsu"][data-stage="1"]');
       assert.deepEqual([await a.locator('#go').count(), await a.locator('#see').count()], [1, 0]);
     },
 
@@ -189,7 +189,7 @@ const ANIMALS = ['うさぎ', 'ねこ', 'いぬ', 'ぞう', 'きつね', 'ひつ
       assert.ok(b.methods.every(m => m === 'POST' || m === 'echo GET'));
 
       const a = await open('A');
-      await a.tap('[data-stage="1"]');
+      await a.tap('[data-unit="bunsu"][data-stage="1"]');
       await answerA(a); await go(a); await answerA(a, false); await go(a);
       await a.press('.numline', 'ArrowRight');
       if (await a.textContent('.ask .big .frac > span') !== '0') await go(a);          // 3問目は1回まちがえたまま
@@ -214,7 +214,7 @@ const ANIMALS = ['うさぎ', 'ねこ', 'いぬ', 'ぞう', 'きつね', 'ひつ
     async 五分たったとき() {
       for (const [user, size, tag] of [['A', PHONE, 'スマホ'], ['B', PHONE, 'スマホ'], ['B', WIDE, 'iPadよこ']]) {
         const p = await open(user, [rec('B', 'warizan', 1), rec('B', 'warizan', 1)], { viewport: size });
-        await p.tap('[data-stage="1"]');
+        await p.tap(`[data-unit="${user === 'A' ? 'bunsu' : 'warizan'}"][data-stage="1"]`);
         const one = user === 'A' ? answerA : answer;
         await one(p); assert.equal(await p.locator('.rest').count(), 0); await go(p);
         await p.clock.runFor(5 * 60 * 1000);
@@ -244,6 +244,14 @@ const ANIMALS = ['うさぎ', 'ねこ', 'いぬ', 'ぞう', 'きつね', 'ひつ
           await p.tap(`[data-stage="${stage}"]`);
           await look(p, `61-${tag}-みほん${stage}`);
           assert.ok(await p.$eval('#try-it', b => b.getBoundingClientRect().bottom <= innerHeight), 'やってみるが見える');
+          // 段階1と2は2つ。2つ目の見出しも、はじめから見える
+          const heads = await p.$$eval('main.mihon h2', l => l.map(h => [h.textContent, h.getBoundingClientRect().bottom]));
+          assert.equal(heads.length, stage < 3 ? 2 : 0);
+          const top = await p.$eval('.action', e => e.getBoundingClientRect().top);
+          if (stage < 3) assert.ok(heads[1][1] <= top, `${tag} 2つ目の見出しが見える ${heads[1][1]} ${top}`);
+          await p.evaluate(() => scrollTo(0, 1e5));
+          assert.ok(await p.evaluate(() => document.querySelector('main.mihon').getBoundingClientRect().bottom <= document.querySelector('.action').getBoundingClientRect().top + 1), '下まで動かせば全部見える');
+          await look(p, `61-${tag}-みほん${stage}-下`);
         }
         for (const [stage, x, name] of list) for (const wrong of [0, 2]) {
           await p.reload();
